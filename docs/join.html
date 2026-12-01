@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Join a household · MapleHome</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .code { font: 700 34px/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.08em;
+          color: var(--accent); margin: 8px 0 24px; }
+  .button { display: inline-block; background: var(--accent); color: #fff; text-decoration: none;
+            font-weight: 600; padding: 14px 24px; border-radius: 12px; min-height: 44px; }
+  .steps li { margin: 8px 0; }
+</style>
+</head>
+<body>
+<main>
+<header><a href="index.html">MapleHome</a></header>
+<h1>You're invited</h1>
+<p class="meta">Someone you live with wants to share chores and lists with you in MapleHome.</p>
+
+<div id="has-code" hidden>
+  <p>Your invite code:</p>
+  <p class="code" id="code"></p>
+  <p><a class="button" id="open">Open in MapleHome</a></p>
+  <h2>Don't have the app yet?</h2>
+  <ol class="steps">
+    <li>Install MapleHome from the App Store.</li>
+    <li>Open it, tap <strong>Get Started</strong>, then <strong>Join someone's household</strong>.</li>
+    <li>Enter the code above, or come back to this page and tap <strong>Open in MapleHome</strong>.</li>
+  </ol>
+</div>
+
+<div id="no-code" hidden>
+  <p>This link is missing its invite code. Ask the person who sent it for the code from their app's <em>Settings → Household Sharing</em>, then enter it under <em>Join a Different Household</em>.</p>
+</div>
+
+<footer><a href="index.html">Home</a><a href="support.html">Help &amp; Support</a><a href="privacy.html">Privacy Policy</a></footer>
+</main>
+<script>
+  // The code is in the #fragment, which browsers never send to the server.
+  var code = decodeURIComponent(location.hash.slice(1)).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length >= 6 && code.length <= 12) {
+    document.getElementById("code").textContent = code;
+    document.getElementById("open").href = "householdapp://join/" + code;
+    document.getElementById("has-code").hidden = false;
+  } else {
+    document.getElementById("no-code").hidden = false;
+  }
+</script>
+</body>
+</html>

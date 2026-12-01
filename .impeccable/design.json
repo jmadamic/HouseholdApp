@@ -344,6 +344,22 @@
       "description": "72 pt square thumbnails, 8 pt corners, then an add tile: tint plus on a 12% accent wash. Tap opens a full-screen pager.",
       "html": "<div class=\"ds-photos\" role=\"group\" aria-label=\"Photos\"><button class=\"ds-photo\" aria-label=\"Photo 1 of 1\"></button><button class=\"ds-photo-add\" aria-label=\"Add photo\">+</button></div>",
       "css": ".ds-photos{display:flex;gap:8px;padding:4px 0}.ds-photo{width:72px;height:72px;border-radius:8px;border:0;background:linear-gradient(135deg,#7FB77E,#3E7D4F);cursor:pointer}.ds-photo-add{width:72px;height:72px;border-radius:8px;border:0;background:rgba(69,168,109,.12);color:#45A86D;font:400 22px -apple-system, system-ui, sans-serif;cursor:pointer}.ds-photo:focus-visible,.ds-photo-add:focus-visible{outline:2px solid #45A86D;outline-offset:2px}"
+    },
+    {
+      "name": "Sync Banner",
+      "kind": "custom",
+      "refersTo": "sync-banner",
+      "description": "Full-width strip at the top of every tab while offline or while changes have waited over 20 s to sync: SF Symbol plus one footnote sentence on a 12% wash (gray offline, orange behind) over the bar material.",
+      "html": "<div class=\"ds-sync\"><span class=\"ds-sync-i\">⟳</span><span>Some changes haven't synced yet. They're saved on this phone and will keep trying.</span></div>",
+      "css": ".ds-sync{display:flex;gap:8px;align-items:baseline;padding:8px 16px;background:rgba(255,149,0,.12);font:400 13px -apple-system,system-ui;color:#000}.ds-sync-i{color:#FF9500}"
+    },
+    {
+      "name": "Welcome Feature Row",
+      "kind": "custom",
+      "refersTo": "welcome-feature-row",
+      "description": "First-launch intro row: 44 pt icon tile (12 pt corners, 12% wash of the icon's color) beside a headline and a secondary subheadline.",
+      "html": "<div class=\"ds-feat\"><span class=\"ds-feat-i\">✓</span><div><b>Chores</b><p>Repeating jobs come back on their own.</p></div></div>",
+      "css": ".ds-feat{display:flex;gap:14px;align-items:flex-start;font:-apple-system,system-ui}.ds-feat-i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#007AFF;background:rgba(0,122,255,.12)}.ds-feat b{font:600 17px -apple-system,system-ui}.ds-feat p{margin:2px 0 0;color:rgba(60,60,67,.6);font:400 15px -apple-system,system-ui}"
     }
   ],
   "narrative": {

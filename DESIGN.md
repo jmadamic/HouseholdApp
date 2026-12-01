@@ -101,7 +101,7 @@ components:
 
 **Creative North Star: "The Fridge Door"**
 
-HouseholdApp is the shared surface a family glances at on the way past: everyone's stuff is on it, each person's things are recognisable by color at a glance, and nothing on it is precious. It is a native iOS app first. The structure is stock UIKit-era iOS (bottom bar, navigation stacks, sheets, inset grouped lists), and personality lives only in the layer iOS leaves open: the green tint, per-person color, SF Symbols, and soft tinted badges.
+MapleHome (repo: HouseholdApp) is the shared surface a family glances at on the way past: everyone's stuff is on it, each person's things are recognisable by color at a glance, and nothing on it is precious. It is a native iOS app first. The structure is stock UIKit-era iOS (bottom bar, navigation stacks, sheets, inset grouped lists), and personality lives only in the layer iOS leaves open: the green tint, per-person color, SF Symbols, and soft tinted badges.
 
 Density is that of a good to-do list: one line of title, one line of quiet metadata, a big round check target on the left. Color carries meaning (who, what kind, how urgent) rather than decoration, which is why it can be plentiful without being loud: every colored fill is a 12% wash of its color, and full-strength color is reserved for the glyph or text on top of it.
 
@@ -211,7 +211,13 @@ A "Photos" form section (meals, shopping items, plants; and live on the Looking 
 At the top of category, store, and item-type forms: a large icon on a 12% wash of the item's color, 14 pt corners, centered.
 
 ### Navigation
-A scrolling bottom bar in the system `.bar` material, with SF Symbol tab icons and Caption 2 labels: five tabs visible, snapping to whole tabs, swipeable, with a tint-colored chevron at either end when more tabs lie that way (hidden, keeping its space, when not). The selected tab is tint color, the others secondary. Custom because a stock tab bar forces a More screen past five tabs; it is the one deliberate exception to stock chrome, and it should stay visually indistinguishable from a system tab bar apart from the arrows. The order is user-configurable (Settings → Bottom Bar Order). Inline titles on sheets and detail screens; toolbar actions (add, mic) are SF Symbols in the tint color; anything less obvious goes in a "…" menu with text labels (Meals: My Meals, Plan from Spreadsheet).
+A scrolling bottom bar in the system `.bar` material, with SF Symbol tab icons and Caption 2 labels: five tabs visible, snapping to whole tabs, swipeable, with a tint-colored chevron at either end when more tabs lie that way (hidden, keeping its space, when not). The selected tab is tint color, the others secondary. Custom because a stock tab bar forces a More screen past five tabs; it is the one deliberate exception to stock chrome, and it should stay visually indistinguishable from a system tab bar apart from the arrows. Which tabs show and their order are user-configurable per device (Settings → Tabs); with five or fewer shown, the arrows never appear. Inline titles on sheets and detail screens; toolbar actions (add, mic) are SF Symbols in the tint color; anything less obvious goes in a "…" menu with text labels (Meals: My Meals, Plan from Spreadsheet).
+
+### Sync Banner
+A full-width strip at the top of RootView, above every tab: SF Symbol plus one footnote sentence, on a 12% wash (secondary for offline, orange for "not synced yet") over the `.bar` material. Shown only while there's something to say; announced to VoiceOver when it appears.
+
+### Welcome (first launch)
+A `fullScreenCover` NavigationStack of stock `Form`/`List` pages, each with one `.borderedProminent` button pinned to the bottom in a `.bar` inset. The intro is the only non-Form page: a 72 pt house glyph on a 14 pt-corner accent wash, a Large Title, and feature rows (44 pt icon tiles on 12% washes, headline + secondary subheadline). Choice rows ("Start a new household" / "Join") are plain-style buttons with a chevron, so their secondary text stays secondary.
 
 ### Empty States
 `ContentUnavailableView` with an SF Symbol and one sentence telling the user the gesture or button that fills the screen.

@@ -126,6 +126,6 @@ struct StoreFormView: View {
 }
 
 #Preview {
-    StoreFormView(originalName: "Costco")
+    StoreFormView(originalName: "Grocery Store")
         .environmentObject(AppSettings())
 }

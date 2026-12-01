@@ -1,6 +1,7 @@
 // RootView.swift
-// The app's scrolling bottom bar. Tab ORDER is user-configurable (Settings →
-// Bottom Bar Order, stored device-locally in AppSettings.tabOrder).
+// The app's scrolling bottom bar. Tab order and which tabs show are
+// user-configurable (Settings → Tabs, stored device-locally in AppSettings
+// `tabOrder` / `hiddenTabs`).
 
 import SwiftUI
 
@@ -20,6 +21,19 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .packing:  return "Packing"
         case .wishes:   return "Looking For"
         case .settings: return "Settings"
+        }
+    }
+
+    /// One line on what the tab is for (Tabs settings, welcome).
+    var summary: String {
+        switch self {
+        case .chores:   return "Repeating jobs and who's on them"
+        case .shopping: return "A shared list, by store or type"
+        case .meals:    return "Plan meals and add what's missing to Shopping"
+        case .garden:   return "What's planted and when it's ready"
+        case .packing:  return "Trips and what to bring"
+        case .wishes:   return "Things you're shopping around for, with notes"
+        case .settings: return "Always shown"
         }
     }
 
@@ -157,14 +171,18 @@ struct RootView: View {
     @State private var visitedTabs: Set<AppTab> = []
     @State private var keyboardVisible = false
 
+    /// The routed tab, unless it's hidden on this phone; then the first shown.
     private var selected: AppTab {
-        AppTab(rawValue: router.selectedTab) ?? appSettings.tabOrder[0]
+        let visible = appSettings.visibleTabs
+        if let tab = AppTab(rawValue: router.selectedTab), visible.contains(tab) { return tab }
+        return visible.first ?? .settings
     }
 
     // Not a TabView: with more than five tabs it always forces a More screen,
     // even with its bar hidden.
     var body: some View {
         VStack(spacing: 0) {
+            SyncBanner()
             ZStack {
                 ForEach(AppTab.allCases) { tab in
                     if tab == selected || visitedTabs.contains(tab) {
@@ -221,7 +239,7 @@ private struct ScrollableTabBar: View {
 
     private let visibleCount = 5
 
-    private var tabs: [AppTab] { appSettings.tabOrder }
+    private var tabs: [AppTab] { appSettings.visibleTabs }
     private var firstIndex: Int { firstVisible.flatMap(tabs.firstIndex(of:)) ?? 0 }
     private var lastStart: Int { max(tabs.count - visibleCount, 0) }
 

@@ -121,7 +121,7 @@ struct ShoppingListView: View {
                     if filteredItems.isEmpty {
                         if shoppingStore.items.isEmpty {
                             ContentUnavailableView("No Items", systemImage: "cart",
-                                                  description: Text("Tap + to add your first shopping item."))
+                                                  description: Text("Tap + to add an item, or the mic to say it. Everyone in the household shares this list."))
                         } else {
                             ContentUnavailableView("Nothing Here", systemImage: "line.3.horizontal.decrease.circle",
                                                   description: Text("No items for \(appSettings.memberName(at: filterIndex)). Switch the filter to All."))
