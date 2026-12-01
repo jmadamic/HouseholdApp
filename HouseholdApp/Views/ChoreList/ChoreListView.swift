@@ -61,7 +61,7 @@ struct ChoreListView: View {
                     if filteredChores.isEmpty {
                         if choreStore.chores.isEmpty {
                             ContentUnavailableView("No Chores", systemImage: "checkmark.seal.fill",
-                                                  description: Text("Tap + to add your first chore."))
+                                                  description: Text("Tap + to add a chore, or the mic to say it. Repeating chores come back on their own once they're done."))
                         } else {
                             ContentUnavailableView("Nothing Here", systemImage: "line.3.horizontal.decrease.circle",
                                                   description: Text("No chores for \(appSettings.memberName(at: filterIndex)). Switch the filter to All."))

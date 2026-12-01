@@ -1,6 +1,6 @@
 # HouseholdApp
 
-A household chore, shopping, and meal-planning app for **any number of people**, built with **SwiftUI + Firebase**.
+**MapleHome** on the home screen and App Store (`CFBundleDisplayName`; the repo, bundle ID `com.householdapp.app`, Swift names and the `householdapp://` link scheme keep the old name). A household chore, shopping, and meal-planning app for **any number of people**, built with **SwiftUI + Firebase**.
 Data lives in **Cloud Firestore** and syncs in real time between everyone in the household. Sign-in is invisible — the app starts with an anonymous Firebase account and can be upgraded to Google Sign-In for cross-device recovery.
 
 ---
@@ -28,7 +28,10 @@ Data lives in **Cloud Firestore** and syncs in real time between everyone in the
 | **Local notifications** | Reminders for chore due dates, shopping need-by dates, garden harvests, trips (with how many items are left to pack) and planned meals. Settings → Notifications sets the reminder time, whose items (everyone's / mine and shared / shared only), and for each kind an on/off switch, a reminder on the day and an early reminder 1, 2, 3 or 7 days before. Things with a set time remind at that time. Device-local, so each phone chooses its own |
 | **Auto-cleanup** | Completed chores, purchased items, past meals, ended trips, and harvested or done-for-the-season plants are deleted automatically after 1 week |
 | **Easy UI** | Swipe to complete or delete; tap a row to edit; colour-coded urgency sections; VoiceOver labels and 44 pt tap targets throughout |
-| **Scrolling bottom bar** | All seven tabs live in one bar with no More screen: five show at a time; swipe the bar or tap its arrows for the rest. Set the order in Settings → Bottom Bar Order by dragging the handles (per device) |
+| **Scrolling bottom bar** | All seven tabs live in one bar with no More screen: five show at a time; swipe the bar or tap its arrows for the rest. Settings → Tabs turns tabs off and sets their order by dragging (per device). A hidden tab's data stays and keeps syncing; Settings can't be hidden |
+| **First-launch setup** | A new install opens a short welcome: what the app does, then Start a new household (your name, everyone else's, then the invite) or Join someone's (code, then "which one is you"), then which tabs to show and a few tips. Joining deletes the empty household the install created. Phones that already had a household skip it. The notification permission prompt waits until setup is done |
+| **Invite links** | Settings → Send Invite Link (and the setup's invite step) shares `https://jmadamic.github.io/HouseholdApp/join.html#CODE`. That page shows the code and an Open in MapleHome button (`householdapp://join/CODE`), which asks before switching households. The code travels in the `#` part, which browsers never send to a server |
+| **Sync status** | A strip under the status bar says when you're offline, or when changes have waited over 20 s to sync (e.g. the server refusing writes). Edits are always kept on the phone and sent later |
 | **Undo deletes** | Deleting a chore, item, meal, plant, packing item, or wish happens straight away with a "Deleted · Undo" banner for 5 seconds — no confirmation pop-ups. Trips (which take their packing list with them) and bulk clears still ask first |
 | **Filter by person** | Chores, Shopping and Meals have a filter button in the top bar ("All" or a member's name). Pick a person to see their items plus Everyone's; the button shows who you're filtered to |
 | **Who's on it, at a glance** | Every row shows the assigned person's initial in their colour ("J", "S", or "Jo"/"Je" if two names share a letter), or a two-person icon for Everyone — readable without telling colours apart |
@@ -58,7 +61,7 @@ HouseholdApp/
 ├── scripts/com.householdapp.refresh-sideload.plist  ← launchd schedule
 ├── scripts/install-refresh-agent.sh  ← Installs/reloads that schedule correctly and verifies it
 ├── scripts/test-firestore-rules.py   ← Checks the deployed security rules with throwaway accounts and its own household
-├── docs/                               ← Public website on GitHub Pages: privacy.html, support.html (linked from Settings and the App Store)
+├── docs/                               ← Public website on GitHub Pages: privacy.html, support.html, join.html (invite links)
 ├── PRODUCT.md / DESIGN.md             ← Impeccable design context: who it's for + the visual system
 ├── .impeccable/design.json             ← DESIGN.md sidecar (component snippets, tonal ramps)
 ├── .claude/skills/impeccable/          ← Impeccable design skill for Claude Code (/impeccable …)
@@ -195,6 +198,8 @@ Each person uses their own device and their own (anonymous or Google) Firebase a
 - **Delete Account** finds every household listing the account's UID. If it's the only member, the whole household is deleted the same way as leaving last; otherwise it removes itself from `memberIds` and deletes its own `accounts.<uid>` and `joinCodes.<uid>` entries. What it added to a shared household stays with the others. Then the Firebase user is deleted. No rules change was needed: members may already remove themselves and edit other fields.
 
 ### Privacy, App Store
+
+- New installs start with generic stores (Grocery Store, Pharmacy, Hardware Store, Online). Phones that had the app before v2.4 keep the old defaults (Costco, Zehrs, Home Depot, Walmart, Amazon) as their own stores, once, via `AppSettings.migrateStoreDefaults`.
 
 - `HouseholdApp/Resources/PrivacyInfo.xcprivacy` declares the data collected (email, name, user ID, photos, other user content; all linked, app functionality only, no tracking) and the UserDefaults API reason `CA92.1`. Keep it, `docs/privacy.html` and the App Privacy answers in App Store Connect in step whenever the app starts storing something new.
 - `docs/` is served by GitHub Pages from `main` → `/docs` at `https://jmadamic.github.io/HouseholdApp/`. `SettingsView.privacyPolicyURL` / `supportURL` point there.

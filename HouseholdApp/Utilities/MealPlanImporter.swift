@@ -491,7 +491,7 @@ struct MealPlanImporter {
                 found.append(idx)
             } else if let idx = context.members.firstIndex(where: { key($0).hasPrefix(pk) || pk.hasPrefix(key($0)) }),
                       !pk.isEmpty {
-                found.append(idx)   // "Jord" → Jordan
+                found.append(idx)   // "Ale" → Alex
             } else {
                 unknown.append(part)
             }

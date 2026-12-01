@@ -83,6 +83,11 @@ struct SettingsView: View {
                         }
                         .padding(.vertical, 4)
 
+                        ShareLink(item: InviteLink.url(for: household.inviteCode),
+                                  message: Text(InviteLink.message(for: household.inviteCode))) {
+                            Label("Send Invite Link", systemImage: "square.and.arrow.up")
+                        }
+
                         Text(household.memberIds.count == 1
                              ? "Only this phone has joined so far"
                              : "\(household.memberIds.count) accounts have joined")
@@ -152,7 +157,7 @@ struct SettingsView: View {
                     NavigationLink {
                         BottomBarOrderView()
                     } label: {
-                        Label("Bottom Bar Order", systemImage: "arrow.left.arrow.right")
+                        Label("Tabs", systemImage: "rectangle.split.3x1")
                     }
                 }
 
@@ -444,8 +449,9 @@ struct SettingsView: View {
     }
 }
 
-/// Sets the left-to-right order of the bottom bar. Always in edit mode, because
-/// an EditButton in a Form section header left the drag handles hidden.
+/// Which tabs show in the bottom bar, and their left-to-right order. Always in
+/// edit mode, because an EditButton in a Form section header left the drag
+/// handles hidden.
 private struct BottomBarOrderView: View {
     @EnvironmentObject private var appSettings: AppSettings
 
@@ -453,15 +459,42 @@ private struct BottomBarOrderView: View {
         List {
             Section {
                 ForEach(appSettings.tabOrder) { tab in
-                    Label(tab.label, systemImage: tab.icon)
+                    TabToggleRow(tab: tab)
                 }
                 .onMove { appSettings.moveTab(from: $0, to: $1) }
             } footer: {
-                Text("Drag to set the order, left to right. The bar shows five at a time; use its arrows or swipe it to reach the rest. Order is per device.")
+                Text("Turn off the tabs you don't use; their lists stay saved and keep syncing for everyone else. Drag to set the order, left to right. The bar shows five at a time; use its arrows or swipe it to reach the rest. These choices are for this phone only.")
             }
         }
         .environment(\.editMode, .constant(.active))
-        .navigationTitle("Bottom Bar Order")
+        .navigationTitle("Tabs")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// One tab with a show/hide switch. Settings can't be turned off. Shared with
+/// the first-launch welcome.
+struct TabToggleRow: View {
+    @EnvironmentObject private var appSettings: AppSettings
+    let tab: AppTab
+
+    var body: some View {
+        Toggle(isOn: Binding(
+            get: { !appSettings.isTabHidden(tab) },
+            set: { appSettings.setTab(tab, hidden: !$0) }
+        )) {
+            HStack(spacing: 12) {
+                Image(systemName: tab.icon)
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tab.label)
+                    Text(tab.summary).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .tint(.accentColor)
+        .disabled(tab == .settings)
     }
 }

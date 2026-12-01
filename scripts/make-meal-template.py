@@ -57,7 +57,7 @@ MEAL_COLS = [
 # any meal whose name starts with "Example" (and its ingredient rows), so
 # leaving them in place is harmless — but the sheet tells people to overwrite.
 MEAL_EXAMPLES = [
-    ("2026-09-14", "Dinner",    "Example: Spaghetti Bolognese", "Jordan", "ground beef", "Yes", "",                "https://example.com/bolognese", "Brown the beef, add sauce, simmer 20 min.", ""),
+    ("2026-09-14", "Dinner",    "Example: Spaghetti Bolognese", "Alex", "ground beef", "Yes", "",                "https://example.com/bolognese", "Brown the beef, add sauce, simmer 20 min.", ""),
     ("",           "",          "",                             "",       "pasta",       "No",  "",                "",                              "",                                         ""),
     ("",           "",          "",                             "",       "garlic",      "",    "",                "",                              "",                                         ""),
     ("2026-09-20", "Breakfast", "Example: Pancakes",            "",       "maple syrup", "Yes", "Cottage weekend", "",                              "",                                         "Bring the good syrup"),
@@ -180,7 +180,7 @@ def instructions_sheet(ws):
         ("", None),
         ("EXAMPLE — Meals", None),
         ("Date | Meal | Meal Name | Cook | Ingredient | Need to buy? | Trip Name",
-         "2026-09-14 | Dinner | Spaghetti Bolognese | Jordan | ground beef | Yes |\n"
+         "2026-09-14 | Dinner | Spaghetti Bolognese | Alex | ground beef | Yes |\n"
          "           |        |                     |        | pasta       | No  |\n"
          "           |        |                     |        | garlic      |     |\n"
          "2026-09-20 | Breakfast | Pancakes |  | maple syrup | Yes | Cottage weekend\n"

@@ -11,7 +11,7 @@ import FirebaseFirestore
 struct HouseholdDoc: Identifiable, Codable, Hashable {
     @DocumentID var id: String?
 
-    /// User-friendly name e.g. "The Adamiches". Optional.
+    /// User-friendly name e.g. "The Smiths". Optional.
     var name: String?
 
     /// 6-character invite code (uppercase alphanumeric). Rotated on demand.

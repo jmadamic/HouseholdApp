@@ -1,6 +1,7 @@
 // HouseholdAppApp.swift
 import SwiftUI
 import FirebaseCore
+import GoogleSignIn
 
 @main
 struct HouseholdAppApp: App {
@@ -19,16 +20,39 @@ struct HouseholdAppApp: App {
     @StateObject private var wishStore         = WishStore()
     @StateObject private var router            = TabRouter()
     @StateObject private var undoCenter        = UndoCenter()
+    @StateObject private var syncMonitor       = SyncMonitor()
+
+    /// First-launch setup (WelcomeView) still to show on this install.
+    @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
+    /// An invite link's code waiting for the person to confirm joining.
+    @State private var pendingInviteCode: String?
 
     init() {
         FirebaseApp.configure()
         NotifCategory.registerDefaults()
+        // A phone that already had a household before setup and the generic
+        // store defaults shipped (v2.4) is an existing install: skip the
+        // welcome and keep its old default stores. Decided once, here, before
+        // a new install's first household gets created and cached.
+        let defaults = UserDefaults.standard
+        let isExistingInstall = defaults.string(forKey: "currentHouseholdId") != nil
+        if defaults.object(forKey: "hasSeenWelcome") == nil {
+            defaults.set(isExistingInstall, forKey: "hasSeenWelcome")
+        }
+        AppSettings().migrateStoreDefaults(isExistingInstall: isExistingInstall)
     }
 
     var body: some Scene {
         WindowGroup {
             rootContent
                 .preferredColorScheme(appSettings.appearance.colorScheme)
+                .onOpenURL { url in
+                    if GIDSignIn.sharedInstance.handle(url) { return }
+                    guard let code = InviteLink.code(from: url) else { return }
+                    // Already in that household: nothing to do.
+                    if code == householdCtrl.household?.inviteCode { return }
+                    pendingInviteCode = code
+                }
         }
     }
 
@@ -57,8 +81,30 @@ struct HouseholdAppApp: App {
                 .environmentObject(wishStore)
                 .environmentObject(router)
                 .environmentObject(undoCenter)
+                .environmentObject(syncMonitor)
+                .fullScreenCover(isPresented: welcomeBinding) {
+                    WelcomeView(pendingInviteCode: $pendingInviteCode) { hasSeenWelcome = true }
+                        .environmentObject(appSettings)
+                        .environmentObject(householdCtrl)
+                        .interactiveDismissDisabled()
+                }
+                .alert("Join This Household?", isPresented: joinAlertBinding) {
+                    Button("Join") {
+                        if let code = pendingInviteCode {
+                            Task { await householdCtrl.joinHousehold(code: code) }
+                        }
+                        pendingInviteCode = nil
+                    }
+                    Button("Cancel", role: .cancel) { pendingInviteCode = nil }
+                } message: {
+                    Text("You were invited with code \(pendingInviteCode ?? ""). This phone will switch to that household and see everything in it. The household it's in now stays as it is, and you can go back with its invite code.")
+                }
                 .onAppear(perform: onRootAppear)
-                .task { await NotificationManager.shared.requestPermissionIfNeeded() }
+                // Not until first-launch setup is done, so the system prompt
+                // doesn't land on top of the welcome screen.
+                .task(id: hasSeenWelcome) {
+                    if hasSeenWelcome { await NotificationManager.shared.requestPermissionIfNeeded() }
+                }
                 .onChange(of: householdCtrl.household?.id) { _, newId in
                     if let hid = newId { startStores(householdId: hid) }
                 }
@@ -73,6 +119,16 @@ struct HouseholdAppApp: App {
                 .onChange(of: householdCtrl.household) { _, _ in syncMyAccount() }
                 .onChange(of: appSettings.myMemberIndex) { _, _ in publishMyAccount() }
         }
+    }
+
+    private var welcomeBinding: Binding<Bool> {
+        Binding(get: { !hasSeenWelcome }, set: { if !$0 { hasSeenWelcome = true } })
+    }
+
+    /// An invite link opened after setup; during setup WelcomeView takes it.
+    private var joinAlertBinding: Binding<Bool> {
+        Binding(get: { hasSeenWelcome && pendingInviteCode != nil },
+                set: { if !$0 { pendingInviteCode = nil } })
     }
 
     /// Keeps this phone's "I am" and the household's record of it in step.

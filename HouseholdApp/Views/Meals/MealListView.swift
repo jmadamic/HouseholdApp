@@ -132,7 +132,7 @@ struct MealListView: View {
                     if filteredMeals.isEmpty && mealStore.archivedMeals.isEmpty {
                         if mealStore.activeMeals.isEmpty {
                             ContentUnavailableView("No Meals Planned", systemImage: "fork.knife",
-                                                  description: Text("Tap + to plan your first meal."))
+                                                  description: Text("Tap + to plan a meal. Ingredients you don't have can go straight onto the Shopping list."))
                         } else {
                             ContentUnavailableView("Nothing Here", systemImage: "line.3.horizontal.decrease.circle",
                                                   description: Text("No meals for \(appSettings.memberName(at: filterIndex)). Switch the filter to All."))

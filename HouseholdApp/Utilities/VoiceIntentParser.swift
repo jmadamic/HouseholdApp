@@ -3,8 +3,8 @@
 //
 //   "add task due tomorrow to clean bathroom"
 //     → chore "Clean bathroom", due tomorrow
-//   "add milk to the shopping list for Sarah"
-//     → shopping item "Milk", assigned to Sarah
+//   "add milk to the shopping list for Alex"
+//     → shopping item "Milk", assigned to Alex
 //
 // The rules-based implementation below is deliberate: it runs on-device,
 // costs nothing, works offline, and — critically — works on every phone in
@@ -36,7 +36,7 @@ struct VoiceIntent: Equatable {
     var date: Date? = nil
     /// True when the sentence specified a time of day, not just a day.
     var hasTime: Bool = false
-    /// Member indices mentioned by name ("for Sarah"). Empty = everyone.
+    /// Member indices mentioned by name ("for Alex"). Empty = everyone.
     var assignedMembers: [Int] = []
     /// The original transcript, always kept so nothing is silently lost.
     var transcript: String = ""
@@ -171,7 +171,7 @@ struct RuleBasedVoiceIntentParser: VoiceIntentParsing {
             let trimmed = name.trimmingCharacters(in: .whitespaces)
             guard !trimmed.isEmpty else { continue }
             let escaped = NSRegularExpression.escapedPattern(for: trimmed)
-            // "for Sarah", "to Sarah", or the bare name.
+            // "for Alex", "to Alex", or the bare name.
             let pattern = "\\b(?:for|to|by)?\\s*\\b\(escaped)\\b"
             guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
             else { continue }

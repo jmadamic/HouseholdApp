@@ -204,7 +204,7 @@ final class HouseholdController: ObservableObject {
         do {
             let inviteSnap = try await db.collection("invites").document(normalized).getDocument()
             guard let householdId = inviteSnap.data()?["householdId"] as? String else {
-                errorMessage = "Invite code not found."
+                errorMessage = "That invite code doesn't exist. Check it with the person who sent it; they may have made a new one."
                 return
             }
             // Add this user to the household's member list. `joinCodes.<uid>`
@@ -218,6 +218,26 @@ final class HouseholdController: ObservableObject {
         } catch {
             errorMessage = "Couldn't join that household. Check the code, or ask for a new one if it was changed."
         }
+    }
+
+    /// Joining from first-launch setup. The household created automatically
+    /// for this new install is empty and only this account's, so once the
+    /// join works it is deleted rather than left behind. Returns true on success.
+    func joinFromWelcome(code: String) async -> Bool {
+        guard let uid = Auth.auth().currentUser?.uid else { return false }
+        let previous = household
+        let previousId = currentHouseholdId
+        let normalized = code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if let previous, normalized == previous.inviteCode {
+            errorMessage = "That's the code for the household on this phone. Enter the code from the other person's phone."
+            return false
+        }
+        await joinHousehold(code: code)
+        guard errorMessage == nil, let newId = currentHouseholdId, newId != previousId else { return false }
+        if let previous, let previousId, previous.memberIds == [uid] {
+            try? await deleteHousehold(id: previousId, inviteCode: previous.inviteCode)
+        }
+        return true
     }
 
     // ── Leave household ────────────────────────────────────────────────────────

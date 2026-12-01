@@ -47,6 +47,7 @@ struct CategoryListView: View {
                     Button { showingAddCategory = true } label: {
                         Image(systemName: "plus.circle.fill").font(.title2)
                     }
+                    .accessibilityLabel("Add Category")
                 }
             }
             .sheet(isPresented: $showingAddCategory) {

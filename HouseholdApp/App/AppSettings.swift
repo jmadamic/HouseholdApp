@@ -212,6 +212,36 @@ class AppSettings: ObservableObject {
         tabOrderRaw = order.map(\.rawValue).joined(separator: ",")
     }
 
+    // ── Hidden tabs (device-local) ────────────────────────────────────────────
+    // Comma-separated AppTab raw values left out of the bottom bar. Hiding a
+    // tab only hides it on this phone; its data stays and keeps syncing.
+    // Settings can never be hidden, or there'd be no way back.
+
+    @AppStorage("hiddenTabs")
+    private var hiddenTabsRaw: String = "" {
+        willSet { objectWillChange.send() }
+    }
+
+    var hiddenTabs: Set<AppTab> {
+        Set(hiddenTabsRaw.split(separator: ",").compactMap { AppTab(rawValue: String($0)) })
+            .subtracting([.settings])
+    }
+
+    /// The bottom bar: `tabOrder` minus hidden tabs. Never empty (Settings).
+    var visibleTabs: [AppTab] {
+        let hidden = hiddenTabs
+        return tabOrder.filter { !hidden.contains($0) }
+    }
+
+    func isTabHidden(_ tab: AppTab) -> Bool { hiddenTabs.contains(tab) }
+
+    func setTab(_ tab: AppTab, hidden: Bool) {
+        guard tab != .settings else { return }
+        var set = hiddenTabs
+        if hidden { set.insert(tab) } else { set.remove(tab) }
+        hiddenTabsRaw = tabOrder.filter(set.contains).map(\.rawValue).joined(separator: ",")
+    }
+
     // ── Appearance ───────────────────────────────────────────────────────────
     @AppStorage("appearanceMode")
     var appearanceRaw: String = AppAppearance.system.rawValue {
@@ -224,7 +254,7 @@ class AppSettings: ObservableObject {
     }
 
     // ── Household members ────────────────────────────────────────────────────
-    // JSON-encoded array of member names, e.g. ["Jordan","Sarah","Alex"].
+    // JSON-encoded array of member names, e.g. ["Sam","Alex","Riley"].
     // Member index 0 = first entry, index 1 = second, etc.
 
     @AppStorage("memberNames")
@@ -309,7 +339,31 @@ class AppSettings: ObservableObject {
 
     // ── Shopping: user-addable stores ──────────────────────────────────────────
 
-    static let defaultStores = ["Costco", "Zehrs", "Home Depot", "Walmart", "Amazon"]
+    /// Generic starting stores for a new install. Rename or add real ones.
+    static let defaultStores = ["Grocery Store", "Pharmacy", "Hardware Store", "Online"]
+    /// The defaults before v2.4 (the original household's local stores).
+    /// Installs from before then keep them as their own stores; see
+    /// `migrateStoreDefaults`.
+    static let legacyDefaultStores = ["Costco", "Zehrs", "Home Depot", "Walmart", "Amazon"]
+
+    /// Once per phone. A phone that already had the app keeps the old default
+    /// stores (minus any it hid) as user-added stores, so its shopping items'
+    /// stores still appear; a new install just gets the generic defaults.
+    func migrateStoreDefaults(isExistingInstall: Bool) {
+        let key = "storeDefaultsMigrated"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        guard isExistingInstall else { return }
+        let hidden = Set(hiddenStoresRaw.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
+        var custom = customStoresRaw.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        for store in Self.legacyDefaultStores where !hidden.contains(store) && !custom.contains(store) {
+            custom.append(store)
+        }
+        customStoresRaw = custom.joined(separator: ",")
+        // Generic defaults this phone never chose are hidden, so its list is unchanged.
+        let newHidden = Self.defaultStores.filter { !custom.contains($0) }
+        hiddenStoresRaw = (Array(hidden) + newHidden).filter { !$0.isEmpty }.joined(separator: ",")
+    }
 
     @AppStorage("customStores")
     private var customStoresRaw: String = "" {
