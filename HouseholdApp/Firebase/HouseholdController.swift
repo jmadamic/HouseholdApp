@@ -22,6 +22,11 @@ final class HouseholdController: ObservableObject {
     private var householdListener: ListenerRegistration?
     /// Stops two callers from each finding-or-creating a household at once.
     private var isResolvingHousehold = false
+    /// True while `deleteAllMyData` runs. Deleting the household fires the
+    /// listener (no document → `household = nil`), which would otherwise
+    /// send RootView to "Setting up…" and re-find or re-create a household
+    /// for the account being deleted.
+    @Published private(set) var isDeletingAccount = false
 
     private struct PublishedAccount: Equatable {
         let householdId: String
@@ -55,6 +60,7 @@ final class HouseholdController: ObservableObject {
             .addSnapshotListener { [weak self] snapshot, error in
                 Task { @MainActor in
                     guard let self else { return }
+                    if self.isDeletingAccount { return }
                     if let error = error {
                         // Permission denied = our auth UID isn't in this household's
                         // memberIds (e.g. simulator's anonymous auth was reset but
@@ -110,7 +116,7 @@ final class HouseholdController: ObservableObject {
     // would look like a new account and create a duplicate. So while the
     // server can't be reached this waits and retries ("Setting up…" stays up).
     func autoCreateIfNeeded() async {
-        guard currentHouseholdId == nil, !isResolvingHousehold,
+        guard currentHouseholdId == nil, !isResolvingHousehold, !isDeletingAccount,
               let user = Auth.auth().currentUser else { return }
         isResolvingHousehold = true
         defer { isResolvingHousehold = false }
@@ -240,6 +246,47 @@ final class HouseholdController: ObservableObject {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    // ── Delete account: remove this account from every household ─────────────
+    // App Store guideline 5.1.1(v). For each household the account belongs to
+    // (normally one, but an early personal household can linger): if it's the
+    // only member, the household and everything in it is deleted; otherwise
+    // the account just leaves, taking its `accounts` entry (email) and
+    // `joinCodes` entry with it. What it added to a shared household stays,
+    // since it belongs to the others too. The rules already allow all of
+    // this: a member may remove only themselves and change any other field.
+    //
+    // Call `beginAccountDeletion()` first and `endAccountDeletion()` after the
+    // Auth user is gone (AuthController.deleteAccount), even on failure.
+    func beginAccountDeletion() {
+        isDeletingAccount = true
+        clearCurrentHousehold()
+        lastPublished = nil
+    }
+
+    func deleteAllMyData(uid: String) async throws {
+        let snapshot = try await db.collection("households")
+            .whereField("memberIds", arrayContains: uid).getDocuments(source: .server)
+        for doc in snapshot.documents {
+            guard let household = try? doc.data(as: HouseholdDoc.self) else { continue }
+            if household.memberIds.filter({ $0 != uid }).isEmpty {
+                try await deleteHousehold(id: doc.documentID, inviteCode: household.inviteCode)
+            } else {
+                try await doc.reference.updateData([
+                    "memberIds": FieldValue.arrayRemove([uid]),
+                    "accounts.\(uid)": FieldValue.delete(),
+                    "joinCodes.\(uid)": FieldValue.delete(),
+                ])
+            }
+        }
+    }
+
+    /// Ends the deletion and lands the (new, anonymous) account in a fresh
+    /// household, the same as a first launch.
+    func endAccountDeletion() async {
+        isDeletingAccount = false
+        await autoCreateIfNeeded()
     }
 
     // ── Delete a household and all its data ───────────────────────────────────

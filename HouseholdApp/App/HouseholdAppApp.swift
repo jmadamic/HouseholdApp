@@ -34,7 +34,9 @@ struct HouseholdAppApp: App {
 
     @ViewBuilder
     private var rootContent: some View {
-        if !auth.isSignedIn {
+        if householdCtrl.isDeletingAccount {
+            ProgressView("Deleting account…")
+        } else if !auth.isSignedIn {
             ProgressView()
         } else if householdCtrl.household == nil {
             ProgressView("Setting up…")

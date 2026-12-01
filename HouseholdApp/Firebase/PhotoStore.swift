@@ -190,6 +190,13 @@ final class PhotoCache: @unchecked Sendable {
         if let file = file(id) { try? FileManager.default.removeItem(at: file) }
     }
 
+    /// Empties the cache (Delete Account).
+    func removeAll() {
+        memory.removeAllObjects()
+        try? FileManager.default.removeItem(at: directory)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
     /// IDs come from synced documents, so only plain ones become file names.
     private func file(_ id: String) -> URL? {
         guard !id.isEmpty, id.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" }) else { return nil }
