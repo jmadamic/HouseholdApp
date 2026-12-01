@@ -2,6 +2,7 @@
 // HouseholdApp
 
 import SwiftUI
+import AuthenticationServices
 
 struct SettingsView: View {
 
@@ -29,6 +30,7 @@ struct SettingsView: View {
     @State private var showingSignOutAlert = false
     @State private var showingNewCodeAlert = false
     @State private var showingDeleteAccountAlert = false
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         NavigationStack {
@@ -112,20 +114,39 @@ struct SettingsView: View {
                 }
 
                 // ── Account ────────────────────────────────────────────────────
-                Section("Account") {
+                Section {
                     if auth.isAnonymous {
+                        if AuthController.isAppleSignInAvailable {
+                            SignInWithAppleButton(.signIn) { request in
+                                auth.prepareAppleRequest(request)
+                            } onCompletion: { result in
+                                Task { await auth.completeAppleSignIn(result) }
+                            }
+                            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+                            .frame(height: 44)
+                            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                        }
                         Button {
                             Task { await auth.signInWithGoogle() }
                         } label: {
-                            Label("Sign in with Google to sync", systemImage: "person.crop.circle.badge.checkmark")
+                            Label("Sign in with Google", systemImage: "person.crop.circle.badge.checkmark")
                         }
                     } else {
                         if let email = auth.email {
                             LabeledContent("Signed in as", value: email)
                         }
+                        if let name = auth.signInProviderName {
+                            LabeledContent("Using", value: name)
+                        }
                         Button(role: .destructive) { showingSignOutAlert = true } label: {
                             Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
                         }
+                    }
+                } header: {
+                    Text("Account")
+                } footer: {
+                    if auth.isAnonymous {
+                        Text("You're using a guest account. Sign in to keep this household if you change or reset your phone.")
                     }
                 }
 
@@ -222,7 +243,7 @@ struct SettingsView: View {
                 Button("Sign Out", role: .destructive) { auth.signOut() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This phone will switch to a new, empty household. Nothing is deleted: sign in again with the same Google account to come back to this one.")
+                Text("This phone will switch to a new, empty household. Nothing is deleted: sign in again with the same \(auth.signInProviderName ?? "") account to come back to this one.")
             }
             .alert("Delete Your Account?", isPresented: $showingDeleteAccountAlert) {
                 Button("Delete Account", role: .destructive) {
@@ -340,7 +361,7 @@ struct SettingsView: View {
     private var deleteAccountFooter: String {
         auth.isAnonymous
             ? "Deletes this phone's guest account and removes it from the household."
-            : "Deletes your account and removes it from the household. You'll confirm with Google first."
+            : "Deletes your account and removes it from the household. You'll confirm with \(auth.signInProviderName ?? "your sign-in") first."
     }
 
     /// Being the only account means the household goes too, so say so.

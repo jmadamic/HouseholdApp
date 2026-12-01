@@ -71,6 +71,18 @@
     <string>Turns what you say into a chore or shopping item. Speech is transcribed on this device.</string>
 
     <!-- Blank launch screen (no storyboard needed for SwiftUI) -->
+    <!-- Export compliance: the app only uses encryption built into iOS
+         (HTTPS/TLS to Firebase), which is exempt, so App Store Connect
+         doesn't ask about it on every upload. -->
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
+
+    <!-- Sign in with Apple needs the paid team's capability. Driven by the
+         SIGN_IN_WITH_APPLE build setting in project.yml; the button only
+         shows when this is YES. -->
+    <key>SignInWithAppleEnabled</key>
+    <string>$(SIGN_IN_WITH_APPLE)</string>
+
     <key>UILaunchScreen</key>
     <dict/>
 </dict>
