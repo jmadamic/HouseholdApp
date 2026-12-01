@@ -73,6 +73,11 @@ targets:
         #   SIGN_IN_WITH_APPLE: "YES"   (shows the button; read via Info.plist)
         #   APP_ENTITLEMENTS: HouseholdApp-Paid.entitlements
         SIGN_IN_WITH_APPLE: "NO"
+        # Free / Premium plans (StoreKit 2). Off: everything is unlocked, no
+        # paywall, no Premium section in Settings. Products are defined for
+        # local testing in StoreKit/MapleHome.storekit (attached to the Run
+        # scheme) and must be created with the same IDs in App Store Connect.
+        SUBSCRIPTIONS_ENABLED: "NO"
         APP_ENTITLEMENTS: HouseholdApp.entitlements
         CODE_SIGN_ENTITLEMENTS: HouseholdApp/$(APP_ENTITLEMENTS)
         MARKETING_VERSION: "2.4"
@@ -93,6 +98,27 @@ targets:
     entitlements:
       path: HouseholdApp/HouseholdApp.entitlements
 
+  # Unit tests, hosted in the app. StoreKitTests loads StoreKit/MapleHome.storekit
+  # with SKTestSession, so purchases run locally with no App Store.
+  HouseholdAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: HouseholdAppTests
+      - path: StoreKit/MapleHome.storekit
+        buildPhase: resources
+    dependencies:
+      - target: HouseholdApp
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.householdapp.app.tests
+        SWIFT_VERSION: "5.9"
+        DEVELOPMENT_TEAM: "JBZQM9YC55"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/HouseholdApp.app/HouseholdApp"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
 # ── Schemes ────────────────────────────────────────────────────────────────────
 schemes:
   HouseholdApp:
@@ -101,8 +127,12 @@ schemes:
         HouseholdApp: all
     run:
       config: Debug
+      # Local StoreKit testing when run from Xcode (no App Store Connect needed).
+      storeKitConfiguration: StoreKit/MapleHome.storekit
     test:
       config: Debug
+      targets:
+        - HouseholdAppTests
     profile:
       config: Release
     analyze:

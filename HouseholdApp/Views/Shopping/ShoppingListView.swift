@@ -19,6 +19,8 @@ struct ShoppingListView: View {
     @State private var itemToEdit: ShoppingItemDoc? = nil
     @State private var showingClearAlert = false
     @State private var showingVoice = false
+    @State private var showingVoicePaywall = false
+    @EnvironmentObject private var subscriptions: SubscriptionStore
 
     private var householdId: String { householdCtrl.household?.id ?? "" }
 
@@ -132,7 +134,9 @@ struct ShoppingListView: View {
             .navigationTitle("Shopping")
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button { showingVoice = true } label: {
+                    Button {
+                        if subscriptions.isUnlocked(.voice) { showingVoice = true } else { showingVoicePaywall = true }
+                    } label: {
                         Image(systemName: "mic.fill").font(.title3)
                     }
                     .accessibilityLabel("Add by voice")
@@ -157,6 +161,7 @@ struct ShoppingListView: View {
             }
             .sheet(isPresented: $showingAddItem) { ShoppingFormView(item: nil) }
             .sheet(isPresented: $showingVoice)   { VoiceCaptureView() }
+            .paywall(isPresented: $showingVoicePaywall, feature: .voice)
             .sheet(item: $itemToEdit)            { ShoppingFormView(item: $0) }
             .alert("Clear Purchased Items?", isPresented: $showingClearAlert) {
                 Button("Clear All", role: .destructive) {

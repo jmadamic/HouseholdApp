@@ -83,6 +83,10 @@
     <key>SignInWithAppleEnabled</key>
     <string>$(SIGN_IN_WITH_APPLE)</string>
 
+    <!-- Free / Premium plans; SUBSCRIPTIONS_ENABLED in project.yml. -->
+    <key>SubscriptionsEnabled</key>
+    <string>$(SUBSCRIPTIONS_ENABLED)</string>
+
     <key>UILaunchScreen</key>
     <dict/>
 </dict>

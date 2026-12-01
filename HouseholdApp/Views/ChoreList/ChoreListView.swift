@@ -13,6 +13,8 @@ struct ChoreListView: View {
     @State private var showingAddChore = false
     @State private var choreToEdit: ChoreDoc?  = nil
     @State private var showingVoice = false
+    @State private var showingVoicePaywall = false
+    @EnvironmentObject private var subscriptions: SubscriptionStore
 
     private var householdId: String { householdCtrl.household?.id ?? "" }
 
@@ -72,7 +74,9 @@ struct ChoreListView: View {
             .navigationTitle("Chores")
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button { showingVoice = true } label: {
+                    Button {
+                        if subscriptions.isUnlocked(.voice) { showingVoice = true } else { showingVoicePaywall = true }
+                    } label: {
                         Image(systemName: "mic.fill").font(.title3)
                     }
                     .accessibilityLabel("Add by voice")
@@ -89,6 +93,7 @@ struct ChoreListView: View {
             }
             .sheet(isPresented: $showingAddChore)   { ChoreFormView(chore: nil) }
             .sheet(isPresented: $showingVoice)      { VoiceCaptureView() }
+            .paywall(isPresented: $showingVoicePaywall, feature: .voice)
             .sheet(item: $choreToEdit)              { ChoreFormView(chore: $0) }
         }
     }

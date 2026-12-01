@@ -4,8 +4,9 @@
   Privacy manifest. Keep it in step with docs/privacy.html and the App Privacy
   answers in App Store Connect. Firebase and GoogleSignIn ship their own
   manifests for what the SDKs themselves do.
-  Collected: email (Google sign-in), names, Firebase user ID, photos, and the
-  household's own content. All linked to the account, used only to run the
+  Collected: email (Apple/Google sign-in), names, Firebase user ID, photos,
+  the household's own content, and which Premium plan the household has
+  (plan + expiry, so every member gets it). All linked to the account, used only to run the
   app, never for tracking. Speech is transcribed on the device and not kept.
 -->
 <plist version="1.0">
@@ -67,6 +68,18 @@
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePurchaseHistory</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>

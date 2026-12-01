@@ -30,6 +30,10 @@ struct SettingsView: View {
     @State private var showingSignOutAlert = false
     @State private var showingNewCodeAlert = false
     @State private var showingDeleteAccountAlert = false
+    @State private var paywallFeature: PremiumFeature?
+    @State private var showingPaywall = false
+    @State private var showingManageSubscriptions = false
+    @EnvironmentObject private var subscriptions: SubscriptionStore
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -41,7 +45,13 @@ struct SettingsView: View {
                     ForEach(Array(appSettings.members.enumerated()), id: \.offset) { index, name in
                         memberRow(index: index, name: name)
                     }
-                    Button { newMemberName = ""; showingAddMember = true } label: {
+                    Button {
+                        if subscriptions.canAddMember(currentCount: appSettings.members.count) {
+                            newMemberName = ""; showingAddMember = true
+                        } else {
+                            paywallFeature = .moreMembers; showingPaywall = true
+                        }
+                    } label: {
                         Label("Add Member", systemImage: "person.badge.plus")
                     }
                     Picker("I am", selection: myMemberBinding) {
@@ -150,6 +160,29 @@ struct SettingsView: View {
                     }
                 }
 
+                // ── Premium ────────────────────────────────────────────────────
+                if SubscriptionStore.isEnabled {
+                    Section {
+                        LabeledContent("Plan", value: planSummary)
+                        if subscriptions.ownEntitlement != nil {
+                            if subscriptions.ownEntitlement?.isLifetime == false {
+                                Button("Manage Subscription") { showingManageSubscriptions = true }
+                            }
+                        } else if !subscriptions.hasPremium {
+                            Button {
+                                paywallFeature = nil; showingPaywall = true
+                            } label: {
+                                Label("See Premium Plans", systemImage: "star.fill")
+                            }
+                        }
+                        Button("Restore Purchases") { Task { await subscriptions.restore() } }
+                    } header: {
+                        Text("MapleHome Premium")
+                    } footer: {
+                        Text(planFooter)
+                    }
+                }
+
                 // ── Privacy ────────────────────────────────────────────────────
                 Section {
                     Link(destination: Self.privacyPolicyURL) {
@@ -244,6 +277,13 @@ struct SettingsView: View {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("This phone will switch to a new, empty household. Nothing is deleted: sign in again with the same \(auth.signInProviderName ?? "") account to come back to this one.")
+            }
+            .paywall(isPresented: $showingPaywall, feature: paywallFeature)
+            .manageSubscriptionsSheet(isPresented: $showingManageSubscriptions)
+            .alert("Purchase", isPresented: purchaseErrorBinding) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(subscriptions.purchaseError ?? "")
             }
             .alert("Delete Your Account?", isPresented: $showingDeleteAccountAlert) {
                 Button("Delete Account", role: .destructive) {
@@ -353,6 +393,31 @@ struct SettingsView: View {
         (householdCtrl.household?.memberIds.count ?? 0) <= 1
             ? "You're the only account in this household, so leaving permanently deletes it and everything in it. This can't be undone."
             : "This phone will lose access to everything in this household. The others keep it, and you can rejoin with the invite code."
+    }
+
+    private var planSummary: String {
+        if let own = subscriptions.ownEntitlement {
+            let name = SubscriptionStore.planName(own.productId)
+            guard let end = own.expiresAt else { return "Premium · \(name)" }
+            return "Premium · \(name), renews \(end.formatted(date: .abbreviated, time: .omitted))"
+        }
+        if subscriptions.isSharedByHousehold { return "Premium · Shared" }
+        return "Free"
+    }
+
+    private var planFooter: String {
+        if subscriptions.isSharedByHousehold {
+            return "Someone in your household has Premium, so it's on for everyone here."
+        }
+        if subscriptions.ownEntitlement != nil {
+            return "Your Premium is shared with everyone in this household."
+        }
+        return "Free includes Chores, Shopping, reminders and up to \(PremiumFeature.freeMemberLimit) people. Premium adds Meals, Garden, Packing, Looking For, photos, voice and more people, for the whole household."
+    }
+
+    private var purchaseErrorBinding: Binding<Bool> {
+        Binding(get: { subscriptions.purchaseError != nil && !showingPaywall },
+                set: { if !$0 { subscriptions.purchaseError = nil } })
     }
 
     static let privacyPolicyURL = URL(string: "https://jmadamic.github.io/HouseholdApp/privacy.html")!

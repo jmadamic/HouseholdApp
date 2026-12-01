@@ -165,6 +165,7 @@ extension View {
 struct RootView: View {
     @EnvironmentObject private var router:      TabRouter
     @EnvironmentObject private var appSettings: AppSettings
+    @EnvironmentObject private var subscriptions: SubscriptionStore
 
     /// Tabs opened so far. They stay mounted, so switching away keeps their
     /// navigation and scroll position, as a system tab bar would.
@@ -216,6 +217,15 @@ struct RootView: View {
 
     @ViewBuilder
     private func tabContent(for tab: AppTab) -> some View {
+        if subscriptions.isTabUnlocked(tab) {
+            unlockedContent(for: tab)
+        } else {
+            PremiumLockedView(tab: tab)
+        }
+    }
+
+    @ViewBuilder
+    private func unlockedContent(for tab: AppTab) -> some View {
         switch tab {
         case .chores:   ChoreListView()
         case .shopping: ShoppingListView()
