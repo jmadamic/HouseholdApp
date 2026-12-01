@@ -31,12 +31,19 @@ final class AuthController: ObservableObject {
         authListener = Auth.auth().addStateDidChangeListener { [weak self] _, user in
             Task { @MainActor in self?.user = user }
         }
-        // Sign in anonymously if not already authenticated.
+        // Sign in anonymously if not already authenticated. Not while unit
+        // tests run in the app: they'd create a guest account and household
+        // on the live Firebase project every run.
+        guard !Self.isRunningTests else { return }
         Task { await self.signInAnonymouslyIfNeeded() }
     }
 
     deinit {
         if let handle = authListener { Auth.auth().removeStateDidChangeListener(handle) }
+    }
+
+    static var isRunningTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
 
     // ── Computed helpers ───────────────────────────────────────────────────────

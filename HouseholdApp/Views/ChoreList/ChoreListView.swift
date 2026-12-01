@@ -92,7 +92,7 @@ struct ChoreListView: View {
                 }
             }
             .sheet(isPresented: $showingAddChore)   { ChoreFormView(chore: nil) }
-            .sheet(isPresented: $showingVoice)      { VoiceCaptureView() }
+            .sheet(isPresented: $showingVoice)      { VoiceCaptureView(defaultKind: .chore) }
             .paywall(isPresented: $showingVoicePaywall, feature: .voice)
             .sheet(item: $choreToEdit)              { ChoreFormView(chore: $0) }
         }

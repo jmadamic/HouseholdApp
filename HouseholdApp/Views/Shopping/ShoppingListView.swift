@@ -160,7 +160,7 @@ struct ShoppingListView: View {
                 }
             }
             .sheet(isPresented: $showingAddItem) { ShoppingFormView(item: nil) }
-            .sheet(isPresented: $showingVoice)   { VoiceCaptureView() }
+            .sheet(isPresented: $showingVoice)   { VoiceCaptureView(defaultKind: .shopping) }
             .paywall(isPresented: $showingVoicePaywall, feature: .voice)
             .sheet(item: $itemToEdit)            { ShoppingFormView(item: $0) }
             .alert("Clear Purchased Items?", isPresented: $showingClearAlert) {
