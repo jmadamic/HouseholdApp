@@ -28,6 +28,7 @@ struct SettingsView: View {
     @State private var showingRemoveMemberAlert = false
     @State private var showingSignOutAlert = false
     @State private var showingNewCodeAlert = false
+    @State private var showingDeleteAccountAlert = false
 
     var body: some View {
         NavigationStack {
@@ -123,6 +124,24 @@ struct SettingsView: View {
                     }
                 }
 
+                // ── Privacy ────────────────────────────────────────────────────
+                Section {
+                    Link(destination: Self.privacyPolicyURL) {
+                        Label("Privacy Policy", systemImage: "hand.raised")
+                    }
+                    Link(destination: Self.supportURL) {
+                        Label("Help & Support", systemImage: "questionmark.circle")
+                    }
+                    Button(role: .destructive) { showingDeleteAccountAlert = true } label: {
+                        Label("Delete Account", systemImage: "person.crop.circle.badge.xmark")
+                            .foregroundStyle(.red)
+                    }
+                } header: {
+                    Text("Privacy")
+                } footer: {
+                    Text(deleteAccountFooter)
+                }
+
                 // ── Notifications + bottom bar order ───────────────────────────
                 Section {
                     NavigationLink {
@@ -199,6 +218,14 @@ struct SettingsView: View {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("This phone will switch to a new, empty household. Nothing is deleted: sign in again with the same Google account to come back to this one.")
+            }
+            .alert("Delete Your Account?", isPresented: $showingDeleteAccountAlert) {
+                Button("Delete Account", role: .destructive) {
+                    Task { _ = await auth.deleteAccount(households: householdCtrl) }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(deleteAccountMessage)
             }
             .alert("Get a New Invite Code?", isPresented: $showingNewCodeAlert) {
                 Button("New Code") { Task { await householdCtrl.rotateInviteCode() } }
@@ -300,6 +327,24 @@ struct SettingsView: View {
         (householdCtrl.household?.memberIds.count ?? 0) <= 1
             ? "You're the only account in this household, so leaving permanently deletes it and everything in it. This can't be undone."
             : "This phone will lose access to everything in this household. The others keep it, and you can rejoin with the invite code."
+    }
+
+    static let privacyPolicyURL = URL(string: "https://jmadamic.github.io/HouseholdApp/privacy.html")!
+    static let supportURL       = URL(string: "https://jmadamic.github.io/HouseholdApp/support.html")!
+
+    private var deleteAccountFooter: String {
+        auth.isAnonymous
+            ? "Deletes this phone's guest account and removes it from the household."
+            : "Deletes your account and removes it from the household. You'll confirm with Google first."
+    }
+
+    /// Being the only account means the household goes too, so say so.
+    private var deleteAccountMessage: String {
+        let alone = (householdCtrl.household?.memberIds.count ?? 0) <= 1
+        let household = alone
+            ? "You're the only account in this household, so it and everything in it will be permanently deleted."
+            : "You'll be removed from this household. Everything in it stays for the others, including what you added."
+        return household + " Settings and photos saved on this phone are cleared too, and the app starts over with a new, empty household. This can't be undone."
     }
 
     /// Shows errors from joining, leaving, changing the code, or signing in,

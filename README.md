@@ -33,6 +33,7 @@ Data lives in **Cloud Firestore** and syncs in real time between everyone in the
 | **Filter by person** | Chores, Shopping and Meals have a filter button in the top bar ("All" or a member's name). Pick a person to see their items plus Everyone's; the button shows who you're filtered to |
 | **Who's on it, at a glance** | Every row shows the assigned person's initial in their colour ("J", "S", or "Jo"/"Je" if two names share a letter), or a two-person icon for Everyone — readable without telling colours apart |
 | **Photos** | Add up to 6 photos to a meal (the dish or a recipe card), a shopping item (the exact brand), a plant, or a Looking For item: take one or pick from your library, tap to view full screen, delete from there. A small photo icon on the row shows which items have them. Photos are shrunk to about 1600 px and 300 KB and their location data is removed. Deleting an item deletes its photos once Undo is no longer offered. Adding needs a connection |
+| **Delete account** | Settings → Privacy → Delete Account (required by the App Store). Removes the account from every household it belongs to, deletes any household where it was the only member (everything in it, photos included), deletes the Firebase sign-in and revokes Google access, then clears this phone's settings, cached photos and reminders and starts over as a new guest. A Google account confirms with Google first, so cancelling leaves everything untouched. Privacy Policy and Help & Support links sit in the same section |
 | **Safe member removal** | Removing a household member asks first and re-maps everyone's assignments, so items never slide onto the wrong person; anything only assigned to the removed member becomes Everyone's |
 
 ---
@@ -57,6 +58,7 @@ HouseholdApp/
 ├── scripts/com.householdapp.refresh-sideload.plist  ← launchd schedule
 ├── scripts/install-refresh-agent.sh  ← Installs/reloads that schedule correctly and verifies it
 ├── scripts/test-firestore-rules.py   ← Checks the deployed security rules with throwaway accounts and its own household
+├── docs/                               ← Public website on GitHub Pages: privacy.html, support.html (linked from Settings and the App Store)
 ├── PRODUCT.md / DESIGN.md             ← Impeccable design context: who it's for + the visual system
 ├── .impeccable/design.json             ← DESIGN.md sidecar (component snippets, tonal ramps)
 ├── .claude/skills/impeccable/          ← Impeccable design skill for Claude Code (/impeccable …)
@@ -105,7 +107,8 @@ HouseholdApp/
         ├── Wishes/                     ← "Looking For" list: criteria, dated notes, links
         ├── Voice/                      ← Mic capture + confirm screen for spoken entry
     ├── Resources/
-    │   └── MealPlanTemplate.xlsx       ← Spreadsheet template (regenerate with scripts/make-meal-template.py)
+    │   ├── MealPlanTemplate.xlsx       ← Spreadsheet template (regenerate with scripts/make-meal-template.py)
+    │   └── PrivacyInfo.xcprivacy       ← App Store privacy manifest (data collected + UserDefaults reason)
         ├── Packing/                    ← Trip list, trip form, trip detail (sections, linked meals/chores)
         ├── Meals/                      ← Meal list, rows, add/edit sheet, My Meals library (saved meals)
         └── Settings/                   ← Members (with account emails + "I am"), invite code, Notifications screen, data summary
@@ -189,6 +192,12 @@ Each person uses their own device and their own (anonymous or Google) Firebase a
 - On launch the app looks up the household your account already belongs to before creating one, so signing out and back in, or reinstalling, returns you to the same household.
 - Each store (`ChoreStore`, `ShoppingStore`, `MealStore`, `CategoryStore`) keeps a snapshot listener open, so remote edits appear immediately; Firestore's local cache keeps the app working offline.
 - Signing in with Google links the anonymous account, preserving the same UID (and therefore household membership) across reinstalls.
+- **Delete Account** finds every household listing the account's UID. If it's the only member, the whole household is deleted the same way as leaving last; otherwise it removes itself from `memberIds` and deletes its own `accounts.<uid>` and `joinCodes.<uid>` entries. What it added to a shared household stays with the others. Then the Firebase user is deleted. No rules change was needed: members may already remove themselves and edit other fields.
+
+### Privacy, App Store
+
+- `HouseholdApp/Resources/PrivacyInfo.xcprivacy` declares the data collected (email, name, user ID, photos, other user content; all linked, app functionality only, no tracking) and the UserDefaults API reason `CA92.1`. Keep it, `docs/privacy.html` and the App Privacy answers in App Store Connect in step whenever the app starts storing something new.
+- `docs/` is served by GitHub Pages from `main` → `/docs` at `https://jmadamic.github.io/HouseholdApp/`. `SettingsView.privacyPolicyURL` / `supportURL` point there.
 
 ---
 
