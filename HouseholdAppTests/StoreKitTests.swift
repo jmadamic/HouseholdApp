@@ -21,6 +21,12 @@ final class StoreKitTests: XCTestCase {
         session.disableDialogs = true
     }
 
+    /// Test purchases otherwise stay in the simulator's local StoreKit data,
+    /// and the app (same bundle ID) would then think this simulator is Premium.
+    override func tearDown() async throws {
+        session?.clearTransactions()
+    }
+
     func testPlansAndPrices() async throws {
         let store = SubscriptionStore()
         await store.loadProducts()

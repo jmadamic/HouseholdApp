@@ -29,7 +29,7 @@ enum PremiumFeature: String, Identifiable, CaseIterable {
     /// Free plan keeps Chores, Shopping and Settings; the rest are Premium.
     static let freeTabs: Set<AppTab> = [.chores, .shopping, .settings]
     /// Members (people you can assign to) on the free plan.
-    static let freeMemberLimit = 4
+    static let freeMemberLimit = 2
 
     var title: String {
         switch self {

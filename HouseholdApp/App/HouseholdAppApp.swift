@@ -88,6 +88,7 @@ struct HouseholdAppApp: App {
                     WelcomeView(pendingInviteCode: $pendingInviteCode) { hasSeenWelcome = true }
                         .environmentObject(appSettings)
                         .environmentObject(householdCtrl)
+                        .environmentObject(subscriptions)
                         .interactiveDismissDisabled()
                 }
                 .alert("Join This Household?", isPresented: joinAlertBinding) {
