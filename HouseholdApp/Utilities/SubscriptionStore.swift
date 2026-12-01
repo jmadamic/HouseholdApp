@@ -33,7 +33,7 @@ enum PremiumFeature: String, Identifiable, CaseIterable {
 
     var title: String {
         switch self {
-        case .moreTabs:    return "Meals, Garden, Packing and Looking For"
+        case .moreTabs:    return "Meals, Garden, Trips and Wants"
         case .photos:      return "Photos on meals, items and plants"
         case .voice:       return "Add things by voice"
         case .moreMembers: return "More than \(Self.freeMemberLimit) people"
@@ -43,7 +43,7 @@ enum PremiumFeature: String, Identifiable, CaseIterable {
     /// Paywall headline when this feature is what was tapped.
     var headline: String {
         switch self {
-        case .moreTabs:    return "Unlock Meals, Garden, Packing and Looking For"
+        case .moreTabs:    return "Unlock Meals, Garden, Trips and Wants"
         case .photos:      return "Add photos with Premium"
         case .voice:       return "Add things by voice with Premium"
         case .moreMembers: return "Add everyone with Premium"

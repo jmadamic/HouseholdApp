@@ -15,7 +15,7 @@ final class TripStore: ObservableObject {
     @Published private(set) var trips: [TripDoc] = []
     @Published var errorMessage: String?
 
-    /// What the Packing tab and trip pickers show.
+    /// What the Trips tab and trip pickers show.
     var activeTrips:   [TripDoc] { trips.filter { !$0.archived } }
     var archivedTrips: [TripDoc] { trips.filter { $0.archived } }
 

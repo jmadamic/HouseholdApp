@@ -18,8 +18,8 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .shopping: return "Shopping"
         case .meals:    return "Meals"
         case .garden:   return "Garden"
-        case .packing:  return "Packing"
-        case .wishes:   return "Looking For"
+        case .packing:  return "Trips"   // raw value stays "packing" (persisted)
+        case .wishes:   return "Wants"   // raw value stays "wishes" (persisted)
         case .settings: return "Settings"
         }
     }
@@ -31,7 +31,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .shopping: return "A shared list, by store or type"
         case .meals:    return "Plan meals and add what's missing to Shopping"
         case .garden:   return "What's planted and when it's ready"
-        case .packing:  return "Trips and what to bring"
+        case .packing:  return "Upcoming trips and what to pack"
         case .wishes:   return "Things you're shopping around for, with notes"
         case .settings: return "Always shown"
         }

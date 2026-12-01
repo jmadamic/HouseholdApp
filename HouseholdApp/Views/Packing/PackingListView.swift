@@ -1,5 +1,5 @@
 // PackingListView.swift
-// The Packing tab: one row per trip/event, each opening its packing list.
+// The Trips tab (AppTab.packing): one row per trip/event, each opening its packing list.
 
 import SwiftUI
 
@@ -65,7 +65,7 @@ struct PackingListView: View {
                     .listSectionSpacing(.compact)
                 }
             }
-            .navigationTitle("Packing")
+            .navigationTitle("Trips")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { showingAddTrip = true } label: {

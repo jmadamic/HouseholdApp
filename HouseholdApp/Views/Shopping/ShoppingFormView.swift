@@ -15,7 +15,7 @@ struct ShoppingFormView: View {
     @EnvironmentObject private var householdCtrl: HouseholdController
 
     let item: ShoppingItemDoc?
-    /// True when `item` is a prefilled draft (e.g. from the Looking For
+    /// True when `item` is a prefilled draft (e.g. from the Wants
     /// tab) rather than an existing saved item — affects the title only.
     var isPrefilledDraft: Bool = false
 
