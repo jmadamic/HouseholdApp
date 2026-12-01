@@ -1,5 +1,5 @@
 // WishStore.swift
-// Real-time Firestore store for /households/{id}/wishes — the "Looking For"
+// Real-time Firestore store for /households/{id}/wishes — the Wants (formerly "Looking For")
 // list. No auto-cleanup: wishes are long-lived research and stay until
 // deleted by hand (including ones marked "Got it").
 // Write failures surface on `errorMessage`.

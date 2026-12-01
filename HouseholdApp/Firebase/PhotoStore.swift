@@ -1,5 +1,5 @@
 // PhotoStore.swift
-// Photos attached to meals, shopping items, plants and Looking For items.
+// Photos attached to meals, shopping items, plants and Wants.
 //
 // Stored in Firestore itself, at /households/{id}/photos/{photoId} as
 // { jpeg: bytes, createdAt }, because Cloud Storage needs the paid Blaze

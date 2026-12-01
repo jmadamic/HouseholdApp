@@ -1,5 +1,5 @@
 // WishListView.swift
-// The "Looking For" tab: things the household wants and is researching.
+// The Wants tab (AppTab.wishes; was "Looking For"): things the household wants and is researching.
 
 import SwiftUI
 
@@ -75,11 +75,11 @@ struct WishListView: View {
                 if wishStore.wishes.isEmpty {
                     ContentUnavailableView(
                         "Nothing On The List", systemImage: "sparkles",
-                        description: Text("Tap + to add something you're looking for — then collect must-haves, research notes, and links together.")
+                        description: Text("Tap + to add something you want, then collect must-haves, notes and links together while you shop around.")
                     )
                 }
             }
-            .navigationTitle("Looking For")
+            .navigationTitle("Wants")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { showingAddWish = true } label: {

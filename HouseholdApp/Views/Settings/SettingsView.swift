@@ -684,7 +684,7 @@ private struct PremiumSettingsPage: View {
         if subscriptions.ownEntitlement != nil {
             return "Your Premium is shared with everyone in this household."
         }
-        return "Free includes Chores, Shopping, reminders and up to \(PremiumFeature.freeMemberLimit) people. Premium adds Meals, Garden, Packing, Looking For, photos, voice and more people, for the whole household."
+        return "Free includes Chores, Shopping, reminders and up to \(PremiumFeature.freeMemberLimit) people. Premium adds Meals, Garden, Trips, Wants, photos, voice and more people, for the whole household."
     }
 
     private var purchaseErrorBinding: Binding<Bool> {
@@ -740,7 +740,7 @@ private struct DataSettingsPage: View {
                 LabeledContent("Meals",       value: "\(mealStore.meals.count)")
                 LabeledContent("Trips",       value: "\(tripStore.trips.count)")
                 LabeledContent("Garden",      value: "\(gardenStore.plants.count)")
-                LabeledContent("Looking For", value: "\(wishStore.wishes.count)")
+                LabeledContent("Wants",       value: "\(wishStore.wishes.count)")
                 LabeledContent("Completed",   value: "\(choreStore.chores.filter(\.isCompleted).count)")
                 LabeledContent("Purchased",   value: "\(shoppingStore.items.filter(\.isPurchased).count)")
             } header: {
@@ -763,7 +763,7 @@ private struct DataSettingsPage: View {
             Button("Delete Everything", role: .destructive, action: deleteAll)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This permanently deletes every chore, shopping item, meal, saved meal, trip, packing list, garden plant and Looking For item, for everyone in the household. It can't be undone.")
+            Text("This permanently deletes every chore, shopping item, meal, saved meal, trip, packing list, garden plant and Want, for everyone in the household. It can't be undone.")
         }
     }
 

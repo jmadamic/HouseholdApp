@@ -120,7 +120,7 @@ A bright, playful, many-hued palette held together by one rule: color is always 
 - **Household Green** (#45A86D): the app tint (`AccentColor`). Toolbar buttons, links, selected icon tiles, toggles. The one color that belongs to the app rather than to a person.
 
 ### Secondary
-- **Member colors**, assigned by member index and cycling: Member Blue (#007AFF), Member Pink (#FF2D55), Member Green (#34C759), Member Orange (#FF9500), Member Teal (#30B0C7), Member Red (#FF3B30), Member Mint (#00C7BE), Member Indigo (#5856D6). Used on assignee badges and note authorship in Looking For.
+- **Member colors**, assigned by member index and cycling: Member Blue (#007AFF), Member Pink (#FF2D55), Member Green (#34C759), Member Orange (#FF9500), Member Teal (#30B0C7), Member Red (#FF3B30), Member Mint (#00C7BE), Member Indigo (#5856D6). Used on assignee badges and note authorship in Wants.
 - **Everyone Purple** (#AF52DE): items assigned to the whole household.
 
 ### Tertiary
@@ -202,7 +202,7 @@ A toolbar dropdown (`MemberFilterMenu`) at the trailing edge, before Add: the fi
 On shopping rows, after the name: the quantity in Caption 2 semibold blue on a 12% blue capsule, like every other row badge. (It was solid blue with white text until Nov 2026, the one Twelve Percent Rule breach.)
 
 ### Photo Strip
-A "Photos" form section (meals, shopping items, plants; and live on the Looking For detail screen). Empty: one "Add Photo" row with a camera glyph in tint. With photos: a horizontal row of 72 pt square thumbnails, 8 pt corners, 8 pt apart, then a 72 pt add tile (tint `+` on a 12% accent wash, same corners); uploads show as a spinner tile on `secondarySystemFill`. Add opens a menu: Take Photo, Choose from Library. A thumbnail opens a full-screen black pager with Done and a trash button (confirmed). On rows, a Caption 2 secondary `photo` glyph sits after the name when an item has photos. Errors show as one Caption red line under the strip.
+A "Photos" form section (meals, shopping items, plants; and live on the Wants detail screen). Empty: one "Add Photo" row with a camera glyph in tint. With photos: a horizontal row of 72 pt square thumbnails, 8 pt corners, 8 pt apart, then a 72 pt add tile (tint `+` on a 12% accent wash, same corners); uploads show as a spinner tile on `secondarySystemFill`. Add opens a menu: Take Photo, Choose from Library. A thumbnail opens a full-screen black pager with Done and a trash button (confirmed). On rows, a Caption 2 secondary `photo` glyph sits after the name when an item has photos. Errors show as one Caption red line under the strip.
 
 ### Icon Picker Tiles
 40×40 pt tiles, 8 pt corners, six per row. Unselected: accent glyph on a 12% accent wash. Selected: white glyph on solid accent. The one place solid color with white is allowed.
