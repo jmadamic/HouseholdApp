@@ -219,6 +219,9 @@ A full-width strip at the top of RootView, above every tab: SF Symbol plus one f
 ### Welcome (first launch)
 A `fullScreenCover` NavigationStack of stock `Form`/`List` pages, each with one `.borderedProminent` button pinned to the bottom in a `.bar` inset. The intro is the only non-Form page: a 72 pt house glyph on a 14 pt-corner accent wash, a Large Title, and feature rows (44 pt icon tiles on 12% washes, headline + secondary subheadline). Choice rows ("Start a new household" / "Join") are plain-style buttons with a chevron, so their secondary text stays secondary.
 
+### Paywall
+A sheet (`PaywallView`) on the grouped background: 64 pt star glyph on a 14 pt-corner accent wash, a Title 2 bold headline naming what was tapped, a secondary "one purchase covers your household" line, a white 12 pt-corner card of Premium features (28 pt-wide accent glyph column), then plan rows as 12 pt-corner cards with a radio glyph, plan name, an accent capsule badge ("Save 16%", "Pay once"), caption terms and the price; the selected row gets a 2 pt accent stroke. One `.borderedProminent` buy button pinned in a `.bar` inset; Restore, the renewal terms and Terms/Privacy links in caption below the plans. "Not Now" closes it. Locked tabs use a `ContentUnavailableView` with a prominent "See Plans" button.
+
 ### Empty States
 `ContentUnavailableView` with an SF Symbol and one sentence telling the user the gesture or button that fills the screen.
 

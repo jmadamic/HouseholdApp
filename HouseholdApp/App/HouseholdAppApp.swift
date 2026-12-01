@@ -21,6 +21,7 @@ struct HouseholdAppApp: App {
     @StateObject private var router            = TabRouter()
     @StateObject private var undoCenter        = UndoCenter()
     @StateObject private var syncMonitor       = SyncMonitor()
+    @StateObject private var subscriptions     = SubscriptionStore()
 
     /// First-launch setup (WelcomeView) still to show on this install.
     @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
@@ -82,10 +83,12 @@ struct HouseholdAppApp: App {
                 .environmentObject(router)
                 .environmentObject(undoCenter)
                 .environmentObject(syncMonitor)
+                .environmentObject(subscriptions)
                 .fullScreenCover(isPresented: welcomeBinding) {
                     WelcomeView(pendingInviteCode: $pendingInviteCode) { hasSeenWelcome = true }
                         .environmentObject(appSettings)
                         .environmentObject(householdCtrl)
+                        .environmentObject(subscriptions)
                         .interactiveDismissDisabled()
                 }
                 .alert("Join This Household?", isPresented: joinAlertBinding) {
@@ -117,6 +120,13 @@ struct HouseholdAppApp: App {
                     householdCtrl.saveMemberNames(appSettings.members)
                 }
                 .onChange(of: householdCtrl.household) { _, _ in syncMyAccount() }
+                // Premium: the household's shared copy in, this Apple ID's own out.
+                .onChange(of: householdCtrl.household?.premium, initial: true) { _, premium in
+                    subscriptions.householdPremium = premium
+                }
+                .onChange(of: subscriptions.ownEntitlement, initial: true) { _, _ in publishPremium() }
+                .onChange(of: householdCtrl.household?.id) { _, _ in publishPremium() }
+                .onChange(of: auth.uid, initial: true) { _, uid in subscriptions.currentUID = uid }
                 .onChange(of: appSettings.myMemberIndex) { _, _ in publishMyAccount() }
         }
     }
@@ -148,6 +158,13 @@ struct HouseholdAppApp: App {
             }
         }
         publishMyAccount()
+    }
+
+    private func publishPremium() {
+        guard SubscriptionStore.isEnabled, var mine = subscriptions.ownEntitlement,
+              let uid = auth.uid else { return }
+        mine.purchasedBy = uid
+        householdCtrl.publishPremium(mine)
     }
 
     private func publishMyAccount() {

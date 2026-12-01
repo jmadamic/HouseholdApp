@@ -245,7 +245,9 @@ private struct StartOrJoinPage: View {
 
 private struct NamesPage: View {
     @EnvironmentObject private var appSettings: AppSettings
+    @EnvironmentObject private var subscriptions: SubscriptionStore
     let onNext: () -> Void
+    @State private var showingPaywall = false
 
     @State private var me = ""
     @State private var others: [String] = [""]
@@ -273,19 +275,33 @@ private struct NamesPage: View {
                     }
                     .onDelete { others.remove(atOffsets: $0) }
                     Button {
-                        others.append("")
+                        // You + everyone listed so far, against the plan's limit.
+                        if subscriptions.canAddMember(currentCount: 1 + others.count) {
+                            others.append("")
+                        } else {
+                            showingPaywall = true
+                        }
                     } label: {
                         Label("Add Person", systemImage: "person.badge.plus")
                     }
                 } header: {
                     Text("Who else lives here?")
                 } footer: {
-                    Text("Anyone you'll assign chores or items to. They don't need the app themselves, so kids count too. You can change this later in Settings.")
+                    Text(namesFooter)
                 }
             }
         }
+        .paywall(isPresented: $showingPaywall, feature: .moreMembers)
         .navigationTitle("Who Lives Here?")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var namesFooter: String {
+        var text = "Anyone you'll assign chores or items to. They don't need the app themselves, so kids count too. You can change this later in Settings."
+        if !subscriptions.hasPremium {
+            text += " The free plan includes \(PremiumFeature.freeMemberLimit) people; Premium adds more."
+        }
+        return text
     }
 
     private func save() {

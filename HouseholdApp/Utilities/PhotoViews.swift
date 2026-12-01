@@ -134,6 +134,8 @@ struct PhotoSection: View {
     @State private var showingCamera  = false
     @State private var picks: [PhotosPickerItem] = []
     @State private var viewing: ViewingPhoto?
+    @State private var showingPaywall = false
+    @EnvironmentObject private var subscriptions: SubscriptionStore
 
     var body: some View {
         Section {
@@ -167,6 +169,7 @@ struct PhotoSection: View {
             .fullScreenCover(item: $viewing) { start in
                 PhotoViewer(draft: draft, startId: start.id)
             }
+            .paywall(isPresented: $showingPaywall, feature: .photos)
         } header: {
             Text("Photos")
         } footer: {
@@ -213,7 +216,17 @@ struct PhotoSection: View {
         }
     }
 
+    @ViewBuilder
     private func addMenu<L: View>(@ViewBuilder label: () -> L) -> some View {
+        if !subscriptions.isUnlocked(.photos) {
+            // Existing photos stay viewable on the free plan; adding is Premium.
+            Button { showingPaywall = true } label: { label() }
+        } else {
+            addMenuUnlocked(label: label)
+        }
+    }
+
+    private func addMenuUnlocked<L: View>(@ViewBuilder label: () -> L) -> some View {
         Menu {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
                 Button { showingCamera = true } label: { Label("Take Photo", systemImage: "camera") }

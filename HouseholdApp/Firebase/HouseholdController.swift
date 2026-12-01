@@ -392,6 +392,32 @@ final class HouseholdController: ObservableObject {
         db.collection("households").document(id).updateData(updates)
     }
 
+    // ── Household Premium ─────────────────────────────────────────────────────
+    /// Shares this phone's own Premium with the household. Runs whenever the
+    /// StoreKit entitlement or the household changes, so it must be a no-op
+    /// unless it would extend what's stored (the free plan's write quota):
+    /// lifetime beats any subscription, a later expiry beats an earlier one.
+    /// It never clears another member's Premium; an expired one just lapses.
+    func publishPremium(_ mine: HouseholdPremium?) {
+        guard let mine, let id = currentHouseholdId, let household else { return }
+        if let stored = household.premium, stored.isActive() {
+            if stored.isLifetime { return }
+            if let storedEnd = stored.expiresAt, let myEnd = mine.expiresAt, myEnd <= storedEnd { return }
+        }
+        guard household.premium != mine else { return }
+        // Dotted paths: FieldValue.delete() isn't allowed inside a nested map.
+        let data: [String: Any] = [
+            "premium.productId":   mine.productId,
+            "premium.purchasedBy": mine.purchasedBy,
+            "premium.expiresAt":   mine.expiresAt.map { Timestamp(date: $0) as Any } ?? FieldValue.delete(),
+        ]
+        db.collection("households").document(id).updateData(data) { [weak self] error in
+            if let error {
+                Task { @MainActor in self?.errorMessage = "Couldn't share Premium with your household. \(error.localizedDescription)" }
+            }
+        }
+    }
+
     // ── Replace the invite code ───────────────────────────────────────────────
     // The old code stops working at once. People who already joined stay.
     func rotateInviteCode() async {

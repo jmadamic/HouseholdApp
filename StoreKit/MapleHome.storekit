@@ -1,0 +1,84 @@
+{
+  "identifier": "B13D4053-D68B-4DB6-B106-590292CCDFC8",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "40.00",
+      "familyShareable": true,
+      "internalID": "1FF6B506-DA44-410B-A632-E7991260407C",
+      "localizations": [
+        {
+          "description": "Every Premium feature for your household, paid once.",
+          "displayName": "MapleHome Premium Lifetime",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "maplehome.premium.lifetime",
+      "referenceName": "Premium Lifetime",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "C5E9C9C3-25CF-4274-A85E-03AAECDA1ACF",
+      "localizations": [],
+      "name": "MapleHome Premium",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "20.00",
+          "familyShareable": true,
+          "groupNumber": 1,
+          "internalID": "6AD1A419-4258-4C3F-BF09-57D439CA8033",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Every Premium feature for your household, billed yearly.",
+              "displayName": "Premium Yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "maplehome.premium.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Premium Yearly",
+          "subscriptionGroupID": "C5E9C9C3-25CF-4274-A85E-03AAECDA1ACF",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "2.00",
+          "familyShareable": true,
+          "groupNumber": 2,
+          "internalID": "56F49414-FA1D-475A-A565-AAD07E1C798F",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Every Premium feature for your household, billed monthly.",
+              "displayName": "Premium Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "maplehome.premium.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Premium Monthly",
+          "subscriptionGroupID": "C5E9C9C3-25CF-4274-A85E-03AAECDA1ACF",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

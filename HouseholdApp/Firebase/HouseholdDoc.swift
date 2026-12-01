@@ -34,6 +34,27 @@ struct HouseholdDoc: Identifiable, Codable, Hashable {
     /// each member. Optional for backward compat; other users' emails can't
     /// be looked up from the client any other way.
     var accounts: [String: HouseholdAccount]? = nil
+
+    /// Premium bought by any member, shared with the whole household (one
+    /// purchase covers everyone). Written by the buyer's phone from its
+    /// StoreKit entitlement; see `HouseholdController.publishPremium`.
+    /// Optional for backward compat. Not verified server-side yet: any member
+    /// can write it, which is acceptable while the plans are behind the flag
+    /// but should move to App Store Server Notifications before relying on it.
+    var premium: HouseholdPremium? = nil
+}
+
+struct HouseholdPremium: Codable, Hashable {
+    var productId: String
+    /// nil for the lifetime purchase.
+    var expiresAt: Date?
+    var purchasedBy: String
+
+    var isLifetime: Bool { expiresAt == nil }
+    func isActive(at now: Date = Date()) -> Bool {
+        guard let expiresAt else { return true }
+        return expiresAt > now
+    }
 }
 
 struct HouseholdAccount: Codable, Hashable {
