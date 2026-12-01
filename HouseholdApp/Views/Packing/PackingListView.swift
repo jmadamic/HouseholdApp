@@ -11,6 +11,9 @@ struct PackingListView: View {
     @EnvironmentObject private var householdCtrl: HouseholdController
 
     @State private var showingAddTrip  = false
+    @State private var showingVoice = false
+    @State private var showingVoicePaywall = false
+    @EnvironmentObject private var subscriptions: SubscriptionStore
     @State private var tripToEdit: TripDoc? = nil
     @State private var showDeleteAlert = false
     @State private var tripToDelete: TripDoc? = nil
@@ -67,6 +70,14 @@ struct PackingListView: View {
             }
             .navigationTitle("Trips")
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button {
+                        if subscriptions.isUnlocked(.voice) { showingVoice = true } else { showingVoicePaywall = true }
+                    } label: {
+                        Image(systemName: "mic.fill").font(.title3)
+                    }
+                    .accessibilityLabel("Add by voice")
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { showingAddTrip = true } label: {
                         Image(systemName: "plus.circle.fill").font(.title2)
@@ -75,6 +86,8 @@ struct PackingListView: View {
                 }
             }
             .sheet(isPresented: $showingAddTrip) { TripFormView(trip: nil) }
+            .sheet(isPresented: $showingVoice) { VoiceCaptureView(defaultKind: .packing) }
+            .paywall(isPresented: $showingVoicePaywall, feature: .voice)
             .sheet(item: $tripToEdit)            { TripFormView(trip: $0) }
             .alert("Delete Trip?", isPresented: $showDeleteAlert, presenting: tripToDelete) { trip in
                 Button("Delete", role: .destructive) {

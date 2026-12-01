@@ -15,6 +15,8 @@ struct MealFormView: View {
     let meal: MealDoc?
     /// When set (and `meal` is nil), the form prefills from this saved meal.
     var template: SavedMealDoc? = nil
+    /// A new meal handed over already filled in (voice entry): titled "New Meal".
+    var isPrefilledDraft: Bool = false
 
     // Stable ID up front so grocery items created mid-edit link correctly.
     @State private var mealId          = UUID().uuidString
@@ -146,7 +148,7 @@ struct MealFormView: View {
                     Text("Sharing sends the full meal (ingredients, recipe, instructions). Saving adds it to My Meals so you can plan it again anytime — a name is required.")
                 }
             }
-            .navigationTitle(meal == nil ? "New Meal" : "Edit Meal")
+            .navigationTitle(meal == nil || isPrefilledDraft ? "New Meal" : "Edit Meal")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

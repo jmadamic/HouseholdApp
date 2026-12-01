@@ -13,6 +13,9 @@ struct MealListView: View {
     @State private var showingAddMeal  = false
     @State private var showingSavedMeals = false
     @State private var showingImport = false
+    @State private var showingVoice = false
+    @State private var showingVoicePaywall = false
+    @EnvironmentObject private var subscriptions: SubscriptionStore
     @State private var mealToEdit: MealDoc? = nil
 
     private var householdId: String { householdCtrl.household?.id ?? "" }
@@ -143,6 +146,14 @@ struct MealListView: View {
             .navigationTitle("Meals")
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
+                    Button {
+                        if subscriptions.isUnlocked(.voice) { showingVoice = true } else { showingVoicePaywall = true }
+                    } label: {
+                        Image(systemName: "mic.fill").font(.title3)
+                    }
+                    .accessibilityLabel("Add by voice")
+                }
+                ToolbarItem(placement: .navigationBarLeading) {
                     // Text-labelled menu: the bare book and grid icons
                     // weren't self-explanatory.
                     Menu {
@@ -168,6 +179,8 @@ struct MealListView: View {
                 }
             }
             .sheet(isPresented: $showingAddMeal) { MealFormView(meal: nil) }
+            .sheet(isPresented: $showingVoice) { VoiceCaptureView(defaultKind: .meal) }
+            .paywall(isPresented: $showingVoicePaywall, feature: .voice)
             .sheet(isPresented: $showingSavedMeals) { SavedMealsView() }
             .sheet(isPresented: $showingImport)     { MealPlanImportView() }
             .sheet(item: $mealToEdit)            { MealFormView(meal: $0) }

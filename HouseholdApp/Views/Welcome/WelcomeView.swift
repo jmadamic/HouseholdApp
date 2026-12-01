@@ -409,7 +409,7 @@ private struct TabsPage: View {
                 }
                 Section("Good to know") {
                     tip("hand.draw", "Swipe right on a chore or item to finish it; swipe left to delete. Undo appears at the bottom.")
-                    tip("mic.fill", "Tap the mic on Chores or Shopping and just say it: \"buy milk on Friday\".")
+                    tip("mic.fill", "Tap the mic and just say it: \"we need milk and eggs\" or \"take out the garbage every Tuesday\".")
                     tip("person.crop.circle", "Tap the person button at the top of a list to see one person's things.")
                 }
             }

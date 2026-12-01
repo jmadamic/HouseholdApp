@@ -19,6 +19,17 @@ final class SpeechCapture: ObservableObject {
     @Published private(set) var isRecording = false
     /// Set when we can't record — permissions denied, recognizer unavailable.
     @Published var errorMessage: String?
+    /// Goes up by one each time a recording ends with words in it (a pause,
+    /// the recognizer finishing, the time limit, or Stop). The voice screen
+    /// parses on each change.
+    @Published private(set) var finishedCount = 0
+
+    /// Quiet this long after the last word and listening stops by itself.
+    var silenceTimeout: Duration = .seconds(1.6)
+    /// Hard limit on one recording.
+    var maxDuration: Duration = .seconds(30)
+    private var silenceTask: Task<Void, Never>?
+    private var limitTask: Task<Void, Never>?
 
     private let recognizer = SFSpeechRecognizer(locale: Locale.current)
     private let audioEngine = AVAudioEngine()
@@ -89,15 +100,22 @@ final class SpeechCapture: ObservableObject {
             audioEngine.prepare()
             try audioEngine.start()
             isRecording = true
+            limitTask = Task { [weak self, maxDuration] in
+                try? await Task.sleep(for: maxDuration)
+                guard !Task.isCancelled else { return }
+                self?.finish()
+            }
 
             task = recognizer.recognitionTask(with: request) { [weak self] result, error in
                 Task { @MainActor in
                     guard let self else { return }
+                    guard self.isRecording else { return }
                     if let result {
                         self.transcript = result.bestTranscription.formattedString
+                        self.restartSilenceTimer()
                     }
                     if error != nil || result?.isFinal == true {
-                        self.stop()
+                        self.finish()
                     }
                 }
             }
@@ -107,7 +125,28 @@ final class SpeechCapture: ObservableObject {
         }
     }
 
+    /// Each new word restarts the countdown; a pause long enough ends it.
+    private func restartSilenceTimer() {
+        silenceTask?.cancel()
+        silenceTask = Task { [weak self, silenceTimeout] in
+            try? await Task.sleep(for: silenceTimeout)
+            guard !Task.isCancelled else { return }
+            self?.finish()
+        }
+    }
+
+    /// Stops and, if anything was said, reports the sentence as finished.
+    func finish() {
+        guard isRecording else { return }
+        stop()
+        if !transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            finishedCount += 1
+        }
+    }
+
     func stop() {
+        silenceTask?.cancel(); silenceTask = nil
+        limitTask?.cancel(); limitTask = nil
         guard isRecording || audioEngine.isRunning else { return }
         audioEngine.stop()
         audioEngine.inputNode.removeTap(onBus: 0)
@@ -118,6 +157,22 @@ final class SpeechCapture: ObservableObject {
         isRecording = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
+
+    #if DEBUG
+    /// Simulator testing: acts as if `text` was just spoken. Used when the
+    /// app is launched with `-VoiceTranscript "…"`.
+    func simulate(_ text: String) {
+        stop()
+        transcript = text
+        finishedCount += 1
+    }
+
+    static var simulatedTranscript: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-VoiceTranscript"), args.indices.contains(i + 1) else { return nil }
+        return args[i + 1]
+    }
+    #endif
 
     /// Clears state so the sheet can be reused.
     func reset() {
