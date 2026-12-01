@@ -443,7 +443,7 @@ enum InviteLink {
     }
 
     static func message(for code: String) -> String {
-        "Join our household on MapleHome so we share chores and lists. Open the link on your iPhone, or enter code \(code) in Settings → Join a Different Household."
+        "Join our household on MapleHome so we share chores and lists. Open the link on your iPhone, or enter code \(code) in Settings → Household Sharing → Join a Different Household."
     }
 
     /// The invite code in `householdapp://join/CODE` or a join.html link.
