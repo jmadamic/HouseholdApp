@@ -90,7 +90,7 @@ struct ChoreRowView: View {
 
     private func categoryBadge(for cat: CategoryDoc) -> some View {
         let color = Color(hex: cat.colorHex) ?? .gray
-        return AppIconLabel(title: cat.nameSafe, icon: cat.iconNameSafe, color: color, iconFont: .caption2)
+        return AppIconLabel(title: cat.nameSafe, icon: cat.iconNameSafe, color: nil, iconFont: .caption2)
             .tagPill(color)
     }
 

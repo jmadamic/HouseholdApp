@@ -23,14 +23,18 @@ extension String {
 /// Renders either an emoji (Text) or an SF Symbol (Image), depending on the name.
 struct AppIcon: View {
     let name: String
-    var color: Color = .primary
+    /// nil = inherit the surrounding foreground style (inside a `.tagPill`,
+    /// its contrast-adjusted color).
+    var color: Color? = .primary
     var font: Font = .body
 
     var body: some View {
         if name.isEmojiIcon {
             Text(name).font(font)
-        } else {
+        } else if let color {
             Image(systemName: name).font(font).foregroundStyle(color)
+        } else {
+            Image(systemName: name).font(font)
         }
     }
 }
@@ -73,11 +77,11 @@ struct AssigneeBadges: View {
             : sorted.map { appSettings.memberName(at: $0) }.joined(separator: " and "))
     }
 
-    /// Twelve Percent Rule: a soft wash of the member's color with the
-    /// full-strength color on the letter.
+    /// Twelve Percent Rule: a soft wash of the member's color, with the letter
+    /// in that color shaded just enough to read (4.5:1).
     private func avatar<Content: View>(color: Color, @ViewBuilder content: () -> Content) -> some View {
         content()
-            .foregroundStyle(color)
+            .readableText(color, wash: 0.15)
             .frame(width: size, height: size)
             .background(color.opacity(0.15), in: Circle())
     }
@@ -133,7 +137,9 @@ struct MemberFilterMenu: View {
 struct AppIconLabel: View {
     let title: String
     let icon: String
-    var color: Color = .primary
+    /// nil = inherit (use nil inside `.tagPill` so the icon gets its
+    /// readable color too).
+    var color: Color? = .primary
     /// Icon size; row tags pass `.caption2` to match their text.
     var iconFont: Font = .body
 
@@ -194,11 +200,12 @@ struct IconPickerSection: View {
 
     var body: some View {
         Section("Icon") {
-            Picker("", selection: $tab) {
+            Picker("Icon type", selection: $tab) {
                 Text("Symbols").tag(IconTab.symbols)
                 Text("Emoji").tag(IconTab.emoji)
             }
             .pickerStyle(.segmented)
+            .labelsHidden()
 
             if tab == .symbols {
                 LazyVGrid(
@@ -206,6 +213,9 @@ struct IconPickerSection: View {
                     spacing: 14
                 ) {
                     ForEach(Self.sfSymbolOptions, id: \.self) { icon in
+                        // A Button per tile, not onTapGesture: VoiceOver
+                        // needs the button trait, a name and the selection.
+                        Button { iconName = icon } label: {
                         Image(systemName: icon)
                             .font(.title3)
                             .foregroundStyle(iconName == icon ? .white : accentColor)
@@ -214,7 +224,10 @@ struct IconPickerSection: View {
                                 iconName == icon ? accentColor : accentColor.opacity(0.12),
                                 in: RoundedRectangle(cornerRadius: 8)
                             )
-                            .onTapGesture { iconName = icon }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(icon.symbolSpokenName)
+                        .accessibilityAddTraits(iconName == icon ? .isSelected : [])
                     }
                 }
                 .padding(.vertical, 4)
@@ -224,6 +237,7 @@ struct IconPickerSection: View {
                     spacing: 10
                 ) {
                     ForEach(Self.emojiOptions, id: \.self) { emoji in
+                        Button { iconName = emoji } label: {
                         Text(emoji)
                             .font(.title3)
                             .frame(width: 38, height: 38)
@@ -237,7 +251,9 @@ struct IconPickerSection: View {
                                 RoundedRectangle(cornerRadius: 8)
                                     .stroke(iconName == emoji ? accentColor : .clear, lineWidth: 2)
                             )
-                            .onTapGesture { iconName = emoji }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(iconName == emoji ? .isSelected : [])
                     }
                 }
                 .padding(.vertical, 4)
@@ -263,7 +279,7 @@ extension View {
         self
             .labelStyle(.tag)
             .font(.caption2.weight(.medium))
-            .foregroundStyle(color)
+            .readableText(color, wash: 0.12)
             .lineLimit(1)
             .padding(.horizontal, 6).padding(.vertical, 2)
             .background(color.opacity(0.12), in: Capsule())
@@ -336,5 +352,81 @@ struct TagRow: Layout {
         }
         if !current.items.isEmpty { rows.append(current) }
         return rows
+    }
+}
+
+// ── Readable tinted text ──────────────────────────────────────────────────────
+
+extension View {
+    /// Text in `color` on a `wash` of the same color, shaded toward black
+    /// (light mode) or white (dark mode) until it reaches 4.5:1 (WCAG AA).
+    /// Full-strength yellow, orange, green or mint on a 12% wash is under
+    /// 2:1 in light mode; most colors need no change in dark mode.
+    func readableText(_ color: Color, wash: Double) -> some View {
+        modifier(ReadableTextModifier(color: color, wash: wash))
+    }
+}
+
+private struct ReadableTextModifier: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    let color: Color
+    let wash: Double
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(ReadableColor.text(color, wash: wash, dark: scheme == .dark))
+    }
+}
+
+enum ReadableColor {
+    /// Rows sit on white (light) or secondarySystemGroupedBackground (dark).
+    private static let lightRow: RGB = (1, 1, 1)
+    private static let darkRow: RGB = (28 / 255, 28 / 255, 30 / 255)
+
+    typealias RGB = (r: Double, g: Double, b: Double)
+
+    static func text(_ color: Color, wash: Double, dark: Bool) -> Color {
+        let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard UIColor(color).resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a)
+        else { return color }
+        let fg: RGB = (Double(r), Double(g), Double(b))
+        let row = dark ? darkRow : lightRow
+        let bg = mix(row, fg, wash * Double(a))
+        let target: RGB = dark ? (1, 1, 1) : (0, 0, 0)
+
+        var text = fg
+        var step = 0
+        while contrast(text, bg) < 4.5 && step < 20 {
+            step += 1
+            text = mix(fg, target, Double(step) * 0.05)
+        }
+        if step == 0 { return color }
+        return Color(.sRGB, red: text.r, green: text.g, blue: text.b, opacity: 1)
+    }
+
+    private static func mix(_ a: RGB, _ b: RGB, _ t: Double) -> RGB {
+        (a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t)
+    }
+
+    private static func luminance(_ c: RGB) -> Double {
+        func ch(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b)
+    }
+
+    static func contrast(_ a: RGB, _ b: RGB) -> Double {
+        let la = luminance(a), lb = luminance(b)
+        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+    }
+}
+
+// ── Spoken names for picker tiles ─────────────────────────────────────────────
+
+extension String {
+    /// "fork.knife" → "fork knife", "cart.fill" → "cart". For VoiceOver
+    /// labels on SF Symbol tiles.
+    var symbolSpokenName: String {
+        let drop: Set<String> = ["fill", "circle", "square", "rectangle", "and"]
+        let words = split(separator: ".").map(String.init).filter { !drop.contains($0) }
+        return (words.isEmpty ? [self] : words).joined(separator: " ")
     }
 }

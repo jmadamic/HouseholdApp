@@ -43,7 +43,7 @@ struct TripFormView: View {
                 remindersSection
 
                 Section("Notes (optional)") {
-                    TextEditor(text: $notes).frame(minHeight: 60)
+                    TextEditor(text: $notes).frame(minHeight: 60).accessibilityLabel("Notes")
                 }
             }
             .navigationTitle(trip == nil ? "New Trip" : "Edit Trip")

@@ -23,6 +23,10 @@ struct CategoryFormView: View {
         .red, .orange, .yellow, .green, .mint, .teal,
         .cyan, .blue, .indigo, .purple, .pink, .gray,
     ]
+    private let colorNames = [
+        "Red", "Orange", "Yellow", "Green", "Mint", "Teal",
+        "Cyan", "Blue", "Indigo", "Purple", "Pink", "Gray",
+    ]
 
     var body: some View {
         NavigationStack {
@@ -48,15 +52,22 @@ struct CategoryFormView: View {
 
                 Section("Color") {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 10) {
-                        ForEach(colorOptions, id: \.self) { c in
-                            Circle().fill(c).frame(width: 36, height: 36)
-                                .overlay(
-                                    Image(systemName: "checkmark")
-                                        .font(.caption.weight(.bold))
-                                        .foregroundStyle(.white)
-                                        .opacity(color == c ? 1 : 0)
-                                )
-                                .onTapGesture { color = c }
+                        ForEach(colorOptions.indices, id: \.self) { i in
+                            let c = colorOptions[i]
+                            // A Button, not onTapGesture, so VoiceOver can
+                            // name, select and announce each color.
+                            Button { color = c } label: {
+                                Circle().fill(c).frame(width: 36, height: 36)
+                                    .overlay(
+                                        Image(systemName: "checkmark")
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(.white)
+                                            .opacity(color == c ? 1 : 0)
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(colorNames[i])
+                            .accessibilityAddTraits(color == c ? .isSelected : [])
                         }
                     }
                     .padding(.vertical, 4)

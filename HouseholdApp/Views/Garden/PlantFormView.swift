@@ -81,7 +81,7 @@ struct PlantFormView: View {
                 PhotoSection(draft: photos)
 
                 Section("Notes (optional)") {
-                    TextEditor(text: $notes).frame(minHeight: 60)
+                    TextEditor(text: $notes).frame(minHeight: 60).accessibilityLabel("Notes")
                 }
 
                 if let plant {

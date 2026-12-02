@@ -96,8 +96,11 @@ final class UndoCenter: ObservableObject {
         withAnimation(.snappy) { pending = next }
         UIAccessibility.post(notification: .announcement, argument: "\(message). Undo available.")
         dismissTask?.cancel()
+        // 5 s is too short to reach the banner by VoiceOver or Switch
+        // Control (WCAG 2.2.1); give them 30.
+        let assistive = UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
         dismissTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(5))
+            try? await Task.sleep(for: .seconds(assistive ? 30 : 5))
             guard !Task.isCancelled, self?.pending?.id == next.id else { return }
             next.expire?()
             withAnimation(.snappy) { self?.pending = nil }

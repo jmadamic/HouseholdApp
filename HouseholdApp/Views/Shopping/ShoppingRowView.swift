@@ -55,7 +55,7 @@ struct ShoppingRowView: View {
                 TagRow {
                     if let t = item.itemType, !t.isEmpty {
                         AppIconLabel(title: t, icon: appSettings.iconForItemType(t),
-                                     color: .secondary, iconFont: .caption2)
+                                     color: nil, iconFont: .caption2)
                             .tagPill(.secondary)
                     }
                     if !item.isPurchased, let plant = gardenStore.readySoonPlant(matching: item.name) {
