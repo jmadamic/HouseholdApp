@@ -340,6 +340,120 @@ final class VoiceIntentParserTests: XCTestCase {
         XCTAssertEqual(parse("friday night take out the recycling").date, date(2026, 12, 4, 19))
     }
 
+    // MARK: Garden
+
+    func testPlantedWithHarvest() {
+        let i = parse("planted 3 tomato plants yesterday, ready in 60 days", from: .plant)
+        XCTAssertEqual(i.kind, .plant)
+        XCTAssertEqual(i.title, "Tomato")
+        XCTAssertEqual(i.quantity, "3 plants")
+        XCTAssertEqual(i.plantedAt, date(2026, 11, 29))
+        XCTAssertEqual(i.date, date(2027, 1, 29))
+        XCTAssertFalse(i.alwaysReady)
+    }
+
+    func testPlantedIsAPlantFromAnyTab() {
+        let i = parse("I planted garlic last Saturday")
+        XCTAssertEqual(i.kind, .plant)
+        XCTAssertEqual(i.title, "Garlic")
+        XCTAssertEqual(i.plantedAt, date(2026, 11, 28))
+    }
+
+    func testAlwaysReadyAndHerbs() {
+        let basil = parse("basil, always ready", from: .plant)
+        XCTAssertEqual(basil.title, "Basil")
+        XCTAssertTrue(basil.alwaysReady)
+        XCTAssertTrue(parse("mint", from: .plant).alwaysReady, "herbs are picked as you go")
+    }
+
+    func testReadyMonthAndRows() {
+        let zucchini = parse("zucchini ready mid August", from: .plant)
+        XCTAssertEqual(zucchini.title, "Zucchini")
+        XCTAssertEqual(zucchini.date, date(2027, 8, 15))
+        let carrots = parse("a row of carrots ready in 8 weeks", from: .plant)
+        XCTAssertEqual(carrots.title, "Carrots")
+        XCTAssertEqual(carrots.quantity, "1 row")
+        XCTAssertEqual(carrots.date, date(2027, 1, 25))
+    }
+
+    func testGardenChores() {
+        let weed = parse("weed the vegetable beds on Saturday", from: .plant)
+        XCTAssertEqual(weed.kind, .chore)
+        XCTAssertEqual(weed.title, "Weed the vegetable beds")
+        XCTAssertTrue(weed.isGardening)
+        XCTAssertEqual(weed.date, date(2026, 12, 5))
+        let garlic = parse("plant garlic next week", from: .plant)
+        XCTAssertEqual(garlic.kind, .chore)
+        XCTAssertEqual(garlic.title, "Plant garlic")
+        let fromChores = parse("weed the garden Saturday")
+        XCTAssertTrue(fromChores.isGardening, "says garden")
+        XCTAssertFalse(parse("clean the bathroom").isGardening)
+    }
+
+    // MARK: Wants
+
+    func testWantWithBudgetAndCriteria() {
+        let i = parse("looking for a dishwasher under $800 that's quiet and has a third rack, ideally stainless")
+        XCTAssertEqual(i.kind, .want)
+        XCTAssertEqual(i.title, "Dishwasher")
+        XCTAssertEqual(i.budget, "under $800")
+        XCTAssertEqual(i.criteria, [VoiceCriterion(text: "Quiet"),
+                                    VoiceCriterion(text: "Third rack"),
+                                    VoiceCriterion(text: "Stainless", isMustHave: false)])
+    }
+
+    func testWantsTabDefault() {
+        let i = parse("a new couch, must be comfy, ideally grey", from: .want)
+        XCTAssertEqual(i.kind, .want)
+        XCTAssertEqual(i.title, "Couch")
+        XCTAssertEqual(i.criteria, [VoiceCriterion(text: "Comfy"), VoiceCriterion(text: "Grey", isMustHave: false)])
+    }
+
+    func testWantBudgetInWords() {
+        let i = parse("we're thinking about getting a new mattress around 1500 dollars")
+        XCTAssertEqual(i.kind, .want)
+        XCTAssertEqual(i.title, "Mattress")
+        XCTAssertEqual(i.budget, "around $1500")
+    }
+
+    func testPossessiveNameIsNotAnAssignee() {
+        let i = parse("winter tires for Alex's car", from: .want)
+        XCTAssertEqual(i.title, "Winter tires for Alex's car")
+        XCTAssertEqual(i.assignedMembers, [])
+        XCTAssertEqual(parse("a new bike for Sam", from: .want).assignedMembers, [0])
+    }
+
+    func testAddToWants() {
+        let i = parse("add a stand mixer to my wants")
+        XCTAssertEqual(i.kind, .want)
+        XCTAssertEqual(i.title, "Stand mixer")
+    }
+
+    // MARK: Garden and Wants, looser (found testing against Apple Intelligence)
+
+    func testLooserGardenAndWants() {
+        let tomatoes = parse("so I just put in three tomato plants yesterday and they should be ready in about 60 days", from: .plant)
+        XCTAssertEqual(tomatoes.title, "Tomato")
+        XCTAssertEqual(tomatoes.quantity, "3 plants")
+        XCTAssertEqual(tomatoes.plantedAt, date(2026, 11, 29))
+        XCTAssertEqual(tomatoes.date, date(2027, 1, 29))
+
+        let basil = parse("basil, we can pick it whenever", from: .plant)
+        XCTAssertEqual(basil.title, "Basil")
+        XCTAssertTrue(basil.alwaysReady)
+
+        let dishwasher = parse("we're looking for a dishwasher under 800 bucks that's quiet and has a third rack, stainless would be nice", from: .want)
+        XCTAssertEqual(dishwasher.budget, "under $800")
+        XCTAssertEqual(dishwasher.criteria, [VoiceCriterion(text: "Quiet"), VoiceCriterion(text: "Third rack"),
+                                             VoiceCriterion(text: "Stainless", isMustHave: false)])
+
+        let bike = parse("Alex wants a new road bike, budget around two thousand, has to be carbon", from: .want)
+        XCTAssertEqual(bike.title, "Road bike")
+        XCTAssertEqual(bike.budget, "around $2000")
+        XCTAssertEqual(bike.criteria, [VoiceCriterion(text: "Carbon")])
+        XCTAssertEqual(bike.assignedMembers, [1])
+    }
+
     // MARK: Robustness
 
     func testEmptyAndOddInput() {

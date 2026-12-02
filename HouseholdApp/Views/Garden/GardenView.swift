@@ -13,6 +13,9 @@ struct GardenView: View {
     @EnvironmentObject private var undoCenter:    UndoCenter
 
     @State private var showingAddPlant = false
+    @State private var showingVoice = false
+    @State private var showingVoicePaywall = false
+    @EnvironmentObject private var subscriptions: SubscriptionStore
     @State private var plantToEdit: GardenPlantDoc? = nil
     @State private var showingAddChore = false
     @State private var choreToEdit: ChoreDoc? = nil
@@ -128,11 +131,19 @@ struct GardenView: View {
             .overlay {
                 if gardenStore.plants.isEmpty && gardenChores.isEmpty {
                     ContentUnavailableView("Nothing Growing Yet", systemImage: "leaf.fill",
-                                          description: Text("Tap + to add something you're growing, or mark a chore as gardening to see it here."))
+                                          description: Text("Tap + or the mic to add something you're growing (\"planted 3 tomato plants today\"), or mark a chore as gardening to see it here."))
                 }
             }
             .navigationTitle("Garden")
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button {
+                        if subscriptions.isUnlocked(.voice) { showingVoice = true } else { showingVoicePaywall = true }
+                    } label: {
+                        Image(systemName: "mic.fill").font(.title3)
+                    }
+                    .accessibilityLabel("Add by voice")
+                }
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button { showingAddChore = true } label: {
                         Image(systemName: "checklist").font(.title3)
@@ -147,6 +158,8 @@ struct GardenView: View {
                 }
             }
             .sheet(isPresented: $showingAddPlant) { PlantFormView(plant: nil) }
+            .sheet(isPresented: $showingVoice) { VoiceCaptureView(defaultKind: .plant) }
+            .paywall(isPresented: $showingVoicePaywall, feature: .voice)
             .sheet(item: $plantToEdit)            { PlantFormView(plant: $0) }
             .sheet(isPresented: $showingAddChore) { ChoreFormView(chore: nil, defaultGardening: true) }
             .sheet(item: $choreToEdit)            { ChoreFormView(chore: $0) }

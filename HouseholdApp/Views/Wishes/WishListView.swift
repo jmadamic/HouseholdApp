@@ -11,6 +11,9 @@ struct WishListView: View {
     @EnvironmentObject private var undoCenter:    UndoCenter
 
     @State private var showingAddWish = false
+    @State private var showingVoice = false
+    @State private var showingVoicePaywall = false
+    @EnvironmentObject private var subscriptions: SubscriptionStore
 
     private var householdId: String { householdCtrl.household?.id ?? "" }
 
@@ -75,12 +78,20 @@ struct WishListView: View {
                 if wishStore.wishes.isEmpty {
                     ContentUnavailableView(
                         "Nothing On The List", systemImage: "sparkles",
-                        description: Text("Tap + to add something you want, then collect must-haves, notes and links together while you shop around.")
+                        description: Text("Tap + or the mic to add something you want (\"a dishwasher under $800 that's quiet\"), then collect must-haves, notes and links together while you shop around.")
                     )
                 }
             }
             .navigationTitle("Wants")
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button {
+                        if subscriptions.isUnlocked(.voice) { showingVoice = true } else { showingVoicePaywall = true }
+                    } label: {
+                        Image(systemName: "mic.fill").font(.title3)
+                    }
+                    .accessibilityLabel("Add by voice")
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { showingAddWish = true } label: {
                         Image(systemName: "plus.circle.fill").font(.title2)
@@ -89,6 +100,8 @@ struct WishListView: View {
                 }
             }
             .sheet(isPresented: $showingAddWish) { WishFormView(wish: nil) }
+            .sheet(isPresented: $showingVoice) { VoiceCaptureView(defaultKind: .want) }
+            .paywall(isPresented: $showingVoicePaywall, feature: .voice)
         }
     }
 
