@@ -4,6 +4,8 @@ description: A shared household board for chores, shopping, meals, garden, packi
 colors:
   household-green: "#2E7A4C"
   household-green-dark: "#45A86D"
+  household-green-high-contrast: "#1F5C38"
+  household-green-dark-high-contrast: "#6CCB93"
   member-blue: "#007AFF"
   member-pink: "#FF2D55"
   member-green: "#34C759"
@@ -195,7 +197,7 @@ Who an item belongs to, at the trailing edge of every row (`AssigneeBadges`): a 
 - **Tap to edit:** the whole row is a button (`.rowTap`) that dims while pressed; check circles and link badges inside it keep their own taps.
 
 ### Undo Banner
-After a delete: a single line ("Deleted \"Milk\"") with an Undo text button, on `.regularMaterial` with 12 pt corners, 16 pt inset, just above the tab bar. Stays 5 seconds (30 while VoiceOver or Switch Control is running, since reaching it takes longer), announced to VoiceOver. It's the only floating element in the app, and it carries no shadow.
+After a delete: a single line ("Deleted \"Milk\"") with an Undo text button, on `.regularMaterial` with 12 pt corners, 16 pt inset, just above the tab bar. Stays 5 seconds (30 while VoiceOver or Switch Control is running, since reaching it takes longer), announced to VoiceOver. It slides in only when Reduce Motion is off. It's the only floating element in the app, and it carries no shadow.
 
 ### Person Filter
 A toolbar dropdown (`MemberFilterMenu`) at the trailing edge, before Add: the filter glyph plus the current choice in Subheadline medium tint ("All" or the member's name, truncated past 110 pt). The glyph fills while narrowed, so a filtered list is never mistaken for the whole list. The menu lists All, then each member, with a checkmark on the current one. Filtering shows items assigned to Everyone too. Replaced a segmented bar, which cramped past three members and stacked two bars on Shopping.
@@ -232,7 +234,7 @@ A sheet (`PaywallView`) on the grouped background: 64 pt star glyph on a 14 pt-c
 
 ## Accessibility
 
-Target: WCAG 2.1 AA in both appearances. The Dec 2026 audit fixed every item below; keep them fixed.
+Target: WCAG 2.1 AA in both appearances. The Dec 2026 audit (12 findings) fixed every item below; keep them fixed.
 
 - **Contrast.** Text is 4.5:1, glyphs and control boundaries 3:1. Tint-colored text uses `AccentColor` (light #2E7A4C). Colored text on a wash goes through `.readableText` / `.tagPill`; never `.foregroundStyle(color)` on top of `color.opacity(…)`. A new color role gets its ratio checked in light and dark before it ships.
 - **Every control has a name, a role and a state.** Tappable things are `Button`s (or `.rowTap`), never `.onTapGesture`. Icon-only buttons get `.accessibilityLabel`. Selection grids add `.accessibilityAddTraits(.isSelected)`. Pickers get a real title even when `.labelsHidden()` (`Picker("Requirement type", …)`, not `Picker("", …)`).
@@ -240,7 +242,9 @@ Target: WCAG 2.1 AA in both appearances. The Dec 2026 audit fixed every item bel
 - **Rows read as one sentence.** Rows combine into a VoiceOver summary with `.accessibilityLabel` (name, status, due, who), and decorative glyphs are hidden.
 - **Nothing is color-only.** People are initials, not dots; selection has a checkmark or stroke as well as color; overdue says "Overdue".
 - **Time limits stretch.** Anything that disappears on a timer (the Undo banner) waits 30 s when `UIAccessibility.isVoiceOverRunning` or `isSwitchControlRunning`.
-- **Dynamic Type.** System text styles only; sizes that sit beside text use `@ScaledMetric`; tags wrap whole into `TagRow` rather than clipping.
+- **Dynamic Type.** System text styles only; sizes that sit beside text, and fixed-size glyphs like the voice mic, use `@ScaledMetric`; tags wrap whole into `TagRow` rather than clipping. The bottom bar stops at xLarge like a system tab bar, so its buttons show the Large Content Viewer on long-press, and its scroll arrows are 44 pt wide.
+- **Motion.** Use `withMotion` (Utilities/Motion.swift) instead of `withAnimation`; with Reduce Motion on, banners appear without sliding, the check button doesn't bounce and the recording mic doesn't pulse.
+- **Increase Contrast.** `AccentColor` has high-contrast variants (#1F5C38 light, 7.9:1; #6CCB93 dark, 8.6:1), and `.readableText` aims for 7:1 instead of 4.5:1. System secondary text (3.4:1 on white) is left as Apple ships it; it darkens under Increase Contrast.
 - **Check it.** For UI changes, run the screen with VoiceOver (or the Accessibility Inspector) in the simulator and look at light and dark mode, and at the largest text size.
 
 ## Do's and Don'ts

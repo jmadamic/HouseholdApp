@@ -359,7 +359,8 @@ struct TagRow: Layout {
 
 extension View {
     /// Text in `color` on a `wash` of the same color, shaded toward black
-    /// (light mode) or white (dark mode) until it reaches 4.5:1 (WCAG AA).
+    /// (light mode) or white (dark mode) until it reaches 4.5:1 (WCAG AA),
+    /// or 7:1 when Increase Contrast is on.
     /// Full-strength yellow, orange, green or mint on a 12% wash is under
     /// 2:1 in light mode; most colors need no change in dark mode.
     func readableText(_ color: Color, wash: Double) -> some View {
@@ -369,11 +370,14 @@ extension View {
 
 private struct ReadableTextModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
     let color: Color
     let wash: Double
 
     func body(content: Content) -> some View {
-        content.foregroundStyle(ReadableColor.text(color, wash: wash, dark: scheme == .dark))
+        // Increase Contrast (Settings → Accessibility → Display) asks for 7:1.
+        let target = contrast == .increased ? 7.0 : 4.5
+        content.foregroundStyle(ReadableColor.text(color, wash: wash, dark: scheme == .dark, target: target))
     }
 }
 
@@ -384,7 +388,7 @@ enum ReadableColor {
 
     typealias RGB = (r: Double, g: Double, b: Double)
 
-    static func text(_ color: Color, wash: Double, dark: Bool) -> Color {
+    static func text(_ color: Color, wash: Double, dark: Bool, target minimum: Double = 4.5) -> Color {
         let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         guard UIColor(color).resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a)
@@ -396,7 +400,7 @@ enum ReadableColor {
 
         var text = fg
         var step = 0
-        while contrast(text, bg) < 4.5 && step < 20 {
+        while contrast(text, bg) < minimum && step < 20 {
             step += 1
             text = mix(fg, target, Double(step) * 0.05)
         }

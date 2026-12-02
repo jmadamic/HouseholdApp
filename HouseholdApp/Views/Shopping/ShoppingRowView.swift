@@ -18,7 +18,9 @@ struct ShoppingRowView: View {
         HStack(alignment: .center, spacing: 12) {
             Button {
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { checkAnimating = true }
+                if !prefersReducedMotion {   // the bounce is decoration
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { checkAnimating = true }
+                }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                     checkAnimating = false
                     if item.isPurchased {

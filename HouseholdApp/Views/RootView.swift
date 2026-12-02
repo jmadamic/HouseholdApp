@@ -93,7 +93,7 @@ final class UndoCenter: ObservableObject {
     func show(_ message: String, undo: @escaping () -> Void, expire: (() -> Void)? = nil) {
         pending?.expire?()
         let next = Pending(message: message, undo: undo, expire: expire)
-        withAnimation(.snappy) { pending = next }
+        withMotion(.snappy) { pending = next }
         UIAccessibility.post(notification: .announcement, argument: "\(message). Undo available.")
         dismissTask?.cancel()
         // 5 s is too short to reach the banner by VoiceOver or Switch
@@ -103,14 +103,14 @@ final class UndoCenter: ObservableObject {
             try? await Task.sleep(for: .seconds(assistive ? 30 : 5))
             guard !Task.isCancelled, self?.pending?.id == next.id else { return }
             next.expire?()
-            withAnimation(.snappy) { self?.pending = nil }
+            withMotion(.snappy) { self?.pending = nil }
         }
     }
 
     func performUndo() {
         dismissTask?.cancel()
         pending?.undo()
-        withAnimation(.snappy) { pending = nil }
+        withMotion(.snappy) { pending = nil }
     }
 }
 
@@ -302,6 +302,9 @@ private struct ScrollableTabBar: View {
         .buttonStyle(.plain)
         .accessibilityLabel(tab.label)
         .accessibilityAddTraits(tab == selected ? .isSelected : [])
+        // The bar stops growing at xLarge text; at accessibility sizes a
+        // long-press shows the tab enlarged, as the system tab bar does.
+        .accessibilityShowsLargeContentViewer { Label(tab.label, systemImage: tab.icon) }
     }
 
     /// Keeps its width when disabled, so the tabs don't shift as you reach an end.
@@ -309,7 +312,7 @@ private struct ScrollableTabBar: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.subheadline.weight(.semibold))
-                .frame(width: 28)
+                .frame(width: 44)   // 44 pt tap target (WCAG 2.5.5)
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
         }
@@ -317,11 +320,12 @@ private struct ScrollableTabBar: View {
         .disabled(!isEnabled)
         .accessibilityLabel(label)
         .accessibilityHidden(!isEnabled)
+        .accessibilityShowsLargeContentViewer { Label(label, systemImage: icon) }
     }
 
     private func scroll(toStart start: Int) {
         let clamped = min(max(start, 0), lastStart)
-        withAnimation(.snappy) { firstVisible = tabs[clamped] }
+        withMotion(.snappy) { firstVisible = tabs[clamped] }
     }
 
     /// Brings the selected tab into view (restored on launch, or a deep link to another tab).

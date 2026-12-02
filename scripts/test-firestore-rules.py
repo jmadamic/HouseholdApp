@@ -53,6 +53,32 @@ AUTH = "https://identitytoolkit.googleapis.com/v1/accounts"
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 
+def app_check_header():
+    """App Check: once enforcement is on in the Firebase console, requests
+    without a token are refused, like any script would be. Set
+    APPCHECK_DEBUG_TOKEN to a debug token registered in the console
+    (App Check -> Apps -> Manage debug tokens) and every request carries an
+    App Check token exchanged for it. Unset: no header (fine while
+    enforcement is off)."""
+    debug = os.environ.get("APPCHECK_DEBUG_TOKEN")
+    if not debug:
+        return {}
+    app_id = cfg["GOOGLE_APP_ID"]
+    number = app_id.split(":")[1]
+    url = (f"https://firebaseappcheck.googleapis.com/v1/projects/{number}/apps/"
+           f"{app_id}:exchangeDebugToken?key={KEY}")
+    req = urllib.request.Request(url, data=json.dumps({"debugToken": debug}).encode(),
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req) as resp:
+            return {"X-Firebase-AppCheck": json.loads(resp.read())["token"]}
+    except urllib.error.HTTPError as err:
+        sys.exit(f"App Check debug token was refused ({err.code}); is it registered in the console?")
+
+
+HEADERS.update(app_check_header())
+
+
 def call(url, body=None, token=None, method=None):
     headers = dict(HEADERS)
     if token:
