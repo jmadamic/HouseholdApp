@@ -12,6 +12,8 @@ struct PlantFormView: View {
     @EnvironmentObject private var householdCtrl: HouseholdController
 
     let plant: GardenPlantDoc?
+    /// A new plant handed over already filled in (voice entry): titled "New Plant".
+    var isPrefilledDraft: Bool = false
 
     @State private var name              = ""
     @State private var quantity          = ""
@@ -101,7 +103,7 @@ struct PlantFormView: View {
                     }
                 }
             }
-            .navigationTitle(plant == nil ? "New Plant" : "Edit Plant")
+            .navigationTitle(plant == nil || isPrefilledDraft ? "New Plant" : "Edit Plant")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

@@ -26,7 +26,7 @@ import Foundation
 
 /// Which list the utterance is about.
 enum VoiceIntentKind: String, Equatable, CaseIterable {
-    case chore, shopping, meal, packing
+    case chore, shopping, meal, packing, plant, want
 
     var label: String {
         switch self {
@@ -34,6 +34,8 @@ enum VoiceIntentKind: String, Equatable, CaseIterable {
         case .shopping: return "Shopping"
         case .meal:     return "Meal"
         case .packing:  return "Packing"
+        case .plant:    return "Plant"
+        case .want:     return "Want"
         }
     }
 }
@@ -90,6 +92,28 @@ struct VoiceIntent: Equatable {
     var transcript: String = ""
     /// Set when Apple Intelligence produced this (shown on the review screen).
     var usedAppleIntelligence = false
+
+    // Garden (.plant): title = plant name, date = expected harvest.
+    var quantity: String? = nil
+    var plantedAt: Date? = nil
+    var alwaysReady = false
+    /// A chore said on the Garden tab, or about the garden.
+    var isGardening = false
+
+    // Wants (.want): title = what you want.
+    var budget: String? = nil
+    var criteria: [VoiceCriterion] = []
+}
+
+/// A must-have or nice-to-have for a Want.
+struct VoiceCriterion: Equatable, Identifiable {
+    var id = UUID()
+    var text: String
+    var isMustHave = true
+
+    static func == (a: VoiceCriterion, b: VoiceCriterion) -> Bool {
+        a.text == b.text && a.isMustHave == b.isMustHave
+    }
 }
 
 // MARK: - Protocol
@@ -132,6 +156,12 @@ struct RuleBasedVoiceIntentParser: VoiceIntentParsing {
         let (afterMembers, members) = extractMembers(text, members: context.members)
         intent.assignedMembers = members
         text = afterMembers
+
+        switch intent.kind {
+        case .plant: return parsePlant(text, into: intent, now: context.now)
+        case .want:  return parseWant(text, into: intent)
+        default: break
+        }
 
         let (afterRepeat, rep) = extractRepeat(text)
         text = afterRepeat
@@ -197,10 +227,167 @@ struct RuleBasedVoiceIntentParser: VoiceIntentParsing {
             }
         case .chore:
             intent.title = tidy(text, fallback: transcript)
+            intent.isGardening = context.defaultKind == .plant
+                || Self.firstMatch(in: transcript, pattern: #"\bgarden\b"#) != nil
         case .meal:
             // One meal per sentence: "chili on Sunday, and pancakes…" keeps chili.
             intent.title = tidy(splitRaw(text).first ?? text, fallback: "")
+        case .plant, .want:
+            break   // handled above
         }
+        return intent
+    }
+
+    // MARK: Garden
+
+    /// Herbs and greens you pick as you go: "always ready" unless a harvest
+    /// date is said.
+    static let alwaysReadyPlants: Set<String> = [
+        "basil", "mint", "parsley", "cilantro", "coriander", "chives", "rosemary", "thyme", "oregano",
+        "dill", "sage", "tarragon", "lettuce", "kale", "chard", "spinach", "arugula", "rhubarb",
+    ]
+
+    /// "planted 3 tomato plants yesterday, ready in 60 days"
+    /// → Tomatoes, "3 plants", planted yesterday, ready in 60 days.
+    func parsePlant(_ input: String, into base: VoiceIntent, now: Date) -> VoiceIntent {
+        var intent = base
+        var text = input
+
+        if let m = Self.firstMatchGroups(in: text, pattern: #"\b(?:it's |it is |they're |they are |we can |you can )?(?:always ready|pick (?:it |them |some )?(?:as (?:needed|you go)|whenever|any ?time)|ready whenever|all season(?: long)?|cut and come again)\b"#) {
+            intent.alwaysReady = true
+            text = text.replacingOccurrences(of: m.matched, with: " ")
+        }
+
+        // Harvest date: "ready in 60 days", "ready mid August", "harvest by the 20th".
+        if let m = Self.firstMatchGroups(in: text, pattern: #"\b(?:(?:and )?(?:it'?ll|they'?ll|it will|they will|it should|they should|should) be |(?:and )?(?:it's|it is|they're|they are) )?(?:ready|harvestable|ready to (?:harvest|pick)|(?:to )?harvest|pick(?:able)?)\b([^,]*)"#) {
+            let when = extractDateDetailed(m.group(1) ?? "", now: now)
+            if when.dayGiven || when.date != nil {
+                intent.date = Calendar.current.startOfDay(for: when.date ?? now)
+                intent.alwaysReady = false
+            }
+            text = text.replacingOccurrences(of: m.matched, with: " ")
+        }
+
+        // Planted: "I planted…", "sowed…", and the day it happened.
+        var plantedSaid = false
+        if let m = Self.firstMatchGroups(in: text, pattern: #"\b(?:i |we )?(?:just )?(?:planted|sowed|sown|seeded|transplanted|put in)\b"#) {
+            plantedSaid = true
+            text = text.replacingOccurrences(of: m.matched, with: " ")
+        }
+        let when = extractDateDetailed(text, now: now)
+        text = when.text
+        let today = Calendar.current.startOfDay(for: now)
+        if let d = when.date {
+            let day = Calendar.current.startOfDay(for: d)
+            if plantedSaid || day <= today {
+                intent.plantedAt = day
+            } else if intent.date == nil {
+                intent.date = day        // "tomatoes next week" → expected then
+            }
+        } else if plantedSaid {
+            intent.plantedAt = today
+        }
+
+        text = stripKindPhrases(text, kind: .plant)
+        // One plant per sentence: "basil, we can…" keeps basil.
+        text = (splitRaw(text).first ?? text)
+        text = Self.replaceAll(in: text, pattern: #"\b(?:and )?(?:they|it|we|so)\s*$"#, with: "")
+            .trimmingCharacters(in: CharacterSet(charactersIn: " ,.;:-"))
+        // "3 tomato plants", "a row of carrots", "two beds of garlic".
+        let counts = #"(\d+|"# + Self.numberWordAlt + #"|a|an|one)"#
+        if let m = Self.firstMatchGroups(in: text, pattern: "^" + counts + #"\s+(rows?|beds?|pots?|planters?|plants?|seedlings?|bushes|bush|vines?)\s+of\s+(.+)$"#) {
+            let n = Self.number(m.group(1) ?? "") ?? 1
+            intent.quantity = "\(n) \(m.group(2) ?? "")"
+            text = m.group(3) ?? text
+        } else if let m = Self.firstMatchGroups(in: text, pattern: "^" + counts + #"\s+(.+?)\s+(plants?|seedlings?|bushes|bush|vines?|starts?)$"#) {
+            let n = Self.number(m.group(1) ?? "") ?? 1
+            let unit = (m.group(3) ?? "plants").lowercased()
+            intent.quantity = "\(n) \(n == 1 ? unit.replacingOccurrences(of: "s", with: "") : (unit.hasSuffix("s") ? unit : unit + "s"))"
+            text = m.group(2) ?? text
+        } else {
+            let (rest, q) = Self.extractQuantity(text)
+            if let q { intent.quantity = q; text = rest }
+        }
+        intent.title = tidy(text, fallback: base.transcript)
+        // "tomato" from "3 tomato plants" reads better as the crop: keep as said.
+        if !intent.alwaysReady, intent.date == nil,
+           Self.alwaysReadyPlants.contains(intent.title.lowercased()) {
+            intent.alwaysReady = true
+        }
+        return intent
+    }
+
+    // MARK: Wants
+
+    /// "looking for a dishwasher under $800 that's quiet and has a third
+    /// rack, ideally stainless" → Dishwasher, "under $800", must-haves
+    /// Quiet + Third rack, nice-to-have Stainless.
+    func parseWant(_ input: String, into base: VoiceIntent) -> VoiceIntent {
+        var intent = base
+        var text = stripKindPhrases(input, kind: .want)
+
+        // Budget: "under $800", "around 1500 dollars", "with a budget of $2k".
+        let qualifier = #"(?:(under|below|less than|no more than|max(?:imum)?|up to|around|about|roughly|at most|budget(?: of| is)?)\s+)?"#
+        let amount = #"(\$\s?\d[\d,]*(?:\.\d+)?\s?k?|\d[\d,]*(?:\.\d+)?\s?k?\s*(?:dollars|bucks)|(?:\d+|"# + Self.numberWordAlt + #"|a)\s+(?:hundred|thousand|grand)(?:\s+(?:dollars|bucks))?)"#
+        if let m = Self.firstMatchGroups(in: text, pattern: #"\b(?:(?:with |for )?(?:a |our )?budget (?:of |is )?)?"# + qualifier + amount) {
+            var q = (m.group(1) ?? "").lowercased()
+            if q.hasPrefix("budget") { q = "" }
+            var number = (m.group(2) ?? "").lowercased()
+                .replacingOccurrences(of: "dollars", with: "")
+                .replacingOccurrences(of: "bucks", with: "")
+                .trimmingCharacters(in: .whitespaces)
+            // "two thousand" → 2000, "5 hundred" → 500, "a grand" → 1000.
+            if let w = Self.firstMatchGroups(in: number, pattern: #"^(\S+(?: \S+)?)\s+(hundred|thousand|grand)$"#) {
+                let raw = (w.group(1) ?? "").lowercased()
+                let n = raw == "a" ? 1 : (Self.number(raw) ?? 1)
+                number = String(n * ((w.group(2) ?? "") == "hundred" ? 100 : 1000))
+            }
+            number = number.replacingOccurrences(of: " ", with: "")
+            if !number.hasPrefix("$") { number = "$" + number }
+            intent.budget = q.isEmpty ? number : "\(q) \(number)"
+            text = Self.squash(text.replacingOccurrences(of: m.matched, with: " "))
+        }
+
+        // Name, then the qualities after the first connector.
+        let connector = #"[\s,]+(?=(?:that's|that is|that has|that|which|with|must|needs to|has to|should|ideally|preferably|it should|it needs)\b)"#
+        var name = text
+        var rest = ""
+        if let regex = try? NSRegularExpression(pattern: connector, options: [.caseInsensitive]),
+           let m = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+           let r = Range(m.range, in: text) {
+            name = String(text[..<r.lowerBound])
+            rest = String(text[r.upperBound...])
+        }
+
+        var niceMode = false
+        for raw in splitRaw(rest) {
+            var seg = raw.trimmingCharacters(in: .whitespaces)
+            let lower = seg.lowercased()
+            var thisNice = false
+            if Self.firstMatch(in: lower, pattern: #"^(ideally|preferably|nice to have|would be nice|bonus|maybe|if possible)\b"#) != nil {
+                niceMode = true
+            } else if Self.firstMatch(in: lower, pattern: #"\b(would be nice|nice to have|if possible|is optional|optional|would be a bonus)\b"#) != nil {
+                thisNice = true      // "stainless would be nice": just this one
+            } else if Self.firstMatch(in: lower, pattern: #"^(must|needs?|has to|should|it should|it needs)\b"#) != nil {
+                niceMode = false
+            }
+            let lead = #"^(?:that's|that is|that has|that|which|with|it's|it is|it should be|it should have|it should|it needs to be|it needs to have|it needs|must have|must be|must|needs to be|needs to have|needs|has to be|has to have|should be|should have|should|ideally|preferably|nice to have|would be nice|bonus if|bonus|maybe|if possible|has|have|is|be|also|a|an)\b\s*"#
+            var changed = true
+            while changed {
+                changed = false
+                if let stripped = Self.replaceFirst(in: seg, pattern: lead, with: ""), stripped != seg {
+                    seg = stripped; changed = true
+                }
+            }
+            for phrase in ["would be nice", "would be a bonus", "nice to have", "if possible", "is optional", "optional"] {
+                seg = Self.removeWords(phrase, from: seg)
+            }
+            let text = tidy(seg, fallback: "")
+            if !text.isEmpty { intent.criteria.append(VoiceCriterion(text: text, isMustHave: !(niceMode || thisNice))) }
+        }
+
+        name = Self.removePrefix("new", from: tidy(name, fallback: "")) ?? tidy(name, fallback: "")
+        intent.title = tidy(name, fallback: base.transcript)
         return intent
     }
 
@@ -260,6 +447,10 @@ struct RuleBasedVoiceIntentParser: VoiceIntentParsing {
             (.meal,     #"^(breakfast|brunch|lunch|dinner|supper)\b"#),
             (.meal,     #"\b(we're|we are) having\b"#),
             (.chore,    #"\b(task|chore|to ?do)\b"#),
+            (.want,     #"\b(looking for|shopping around for|on the hunt for|in the market for|wish ?list)\b"#),
+            (.want,     #"\bthinking (about|of) (getting|buying)\b"#),
+            (.want,     #"\b(add )?to (my |our |the )?(wants|wish ?list)\b"#),
+            (.plant,    #"\b(i |we )?(just )?(planted|sowed|sown|seeded|transplanted)\b"#),
         ]
         var best: (VoiceIntentKind, Int)?
         for (kind, pattern) in cues {
@@ -273,6 +464,13 @@ struct RuleBasedVoiceIntentParser: VoiceIntentParsing {
         // "…for the cottage" (a known trip) means packing for it; "clean
         // the cottage" doesn't.
         if mentionsTripAsDestination(lower, trips: context.trips) { return .packing }
+
+        // On the Garden tab: an action ("weed the beds", "plant garlic next
+        // week") is a gardening chore; anything else is a plant.
+        if context.defaultKind == .plant {
+            let first = lower.split(separator: " ").first.map(String.init) ?? ""
+            return Self.choreVerbs.contains(first) || Self.gardenVerbs.contains(first) ? .chore : .plant
+        }
 
         // "pick up" is shopping only when that's where voice was opened.
         if context.defaultKind == .shopping, Self.firstMatch(in: lower, pattern: #"^pick up\b"#) != nil {
@@ -312,6 +510,12 @@ struct RuleBasedVoiceIntentParser: VoiceIntentParsing {
         "get", "go", "bring", "help", "set", "start", "finish", "write", "read", "visit",
     ]
 
+    static let gardenVerbs: Set<String> = [
+        "weed", "prune", "mulch", "fertilize", "fertilise", "deadhead", "compost", "till",
+        "harvest", "plant", "spray", "stake", "thin", "repot", "transplant", "dig", "hoe",
+        "turn", "cover", "uncover", "net", "pick",
+    ]
+
     private func looksLikeList(_ lower: String) -> Bool {
         let first = lower.split(separator: " ").first.map(String.init) ?? ""
         if Self.choreVerbs.contains(first) { return false }
@@ -329,6 +533,8 @@ struct RuleBasedVoiceIntentParser: VoiceIntentParsing {
             "to the shopping list", "on the shopping list", "to my shopping list", "to shopping list",
             "to the grocery list", "on the grocery list", "to the list", "on the list",
             "to the packing list", "on the packing list", "packing list",
+            "to my wants", "to our wants", "to the wants list", "to wants", "to the wish list",
+            "to my wish list", "on the wish list", "wish list", "wishlist", "to the garden", "in the garden",
             "shopping list", "grocery list", "for groceries", "groceries", "to the meal plan", "meal plan",
             "on the way home", "on your way home", "on my way home", "after work", "when you're out",
             "while you're out", "if you can", "if you get a chance", "when you get a chance",
@@ -352,6 +558,15 @@ struct RuleBasedVoiceIntentParser: VoiceIntentParsing {
                        "plan", "make", "cook", "add", "put"]
         case .chore:
             leading = ["add", "create", "new", "put"]
+        case .plant:
+            leading = ["add", "new", "plant", "track", "we've got", "we have", "i've got", "we got"]
+        case .want:
+            leading = ["we're", "we are", "i'm", "i am", "really", "wants", "needs", "would like", "i'd like",
+                       "we'd like", "i'm looking for", "we're looking for", "i am looking for", "we are looking for",
+                       "looking for", "shopping around for", "on the hunt for", "in the market for",
+                       "thinking about getting", "thinking about buying", "thinking of getting",
+                       "thinking of buying", "add to my wants", "add to our wants", "add to wants",
+                       "i want", "we want", "want", "add", "research", "find", "a new", "new"]
         }
         var changed = true
         while changed {
@@ -399,7 +614,7 @@ struct RuleBasedVoiceIntentParser: VoiceIntentParsing {
         // "for <name>" / "by <name>" anywhere.
         for (index, name) in named {
             let escaped = NSRegularExpression.escapedPattern(for: name)
-            if let rest = Self.replaceFirst(in: out, pattern: "\\b(for|by)\\s+" + escaped + "\\b", with: " ") {
+            if let rest = Self.replaceFirst(in: out, pattern: "\\b(for|by)\\s+" + escaped + "\\b(?!')", with: " ") {
                 out = rest
                 found.insert(index)
             }
@@ -683,6 +898,7 @@ struct RuleBasedVoiceIntentParser: VoiceIntentParsing {
         if let r = takeDay(#"\b(?:on |by )?(?:the )?day after tomorrow\b"#, { addDays(2) }) { return r }
         if let r = takeDay(#"\b(?:on |by )?tomorrow\b"#, { addDays(1) }) { return r }
         if let r = takeDay(#"\b(?:by |for )?today\b"#, { today }) { return r }
+        if let r = takeDay(#"\b(?:on )?yesterday\b"#, { addDays(-1) }) { return r }
         if let part = dayFromPart { return finish(addDays(part)) }
 
         if let r = takeDay(#"\b(?:on |by |for )?this weekend\b"#, { Self.weekendStart(from: now, skip: false) }) { return r }
@@ -701,7 +917,7 @@ struct RuleBasedVoiceIntentParser: VoiceIntentParsing {
         }) { return r }
 
         // ── "in N days/weeks/months" ──
-        if let m = Self.firstMatchGroups(in: out, pattern: #"\bin (\d+|"# + Self.numberWordAlt + #"|a|an) (days?|weeks?|months?)\b"#) {
+        if let m = Self.firstMatchGroups(in: out, pattern: #"\bin (?:about |around |roughly |like )?(\d+|"# + Self.numberWordAlt + #"|a|an) (days?|weeks?|months?)\b"#) {
             let raw = (m.group(1) ?? "1").lowercased()
             let n = (raw == "a" || raw == "an") ? 1 : (Self.number(raw) ?? 1)
             let unitWord = (m.group(2) ?? "day").lowercased()
@@ -714,15 +930,47 @@ struct RuleBasedVoiceIntentParser: VoiceIntentParsing {
         let weekdays = cal.weekdaySymbols
         for (idx, symbol) in weekdays.enumerated() {
             let escaped = NSRegularExpression.escapedPattern(for: symbol)
-            guard let m = Self.firstMatchGroups(in: out, pattern: #"\b(?:on |by |for |before )?(this |next |coming |this coming )?"# + escaped + #"\b"#)
+            guard let m = Self.firstMatchGroups(in: out, pattern: #"\b(?:on |by |for |before )?(this |next |coming |this coming |last |this past |past )?"# + escaped + #"\b"#)
             else { continue }
-            let next = (m.group(1) ?? "").lowercased().hasPrefix("next")
+            let modifier = (m.group(1) ?? "").lowercased()
+            if modifier.hasPrefix("last") || modifier.contains("past") {
+                // "last Saturday": the most recent one before today.
+                var back = addDays(-1)
+                while cal.component(.weekday, from: back) != idx + 1 { back = cal.date(byAdding: .day, value: -1, to: back) ?? back }
+                out = out.replacingOccurrences(of: m.matched, with: " ")
+                return finish(back)
+            }
+            let next = modifier.hasPrefix("next")
             var day = Self.nextOccurrence(ofWeekday: idx + 1, onOrAfter: addDays(1))
             if next, let d = day, cal.dateComponents([.day], from: today, to: d).day ?? 0 < 7 {
                 day = cal.date(byAdding: .day, value: 7, to: d)
             }
             out = out.replacingOccurrences(of: m.matched, with: " ")
             return finish(day)
+        }
+
+        // ── "mid August", "early July", "end of September", "in October" ──
+        let months = cal.monthSymbols.map { $0.lowercased() }
+        let monthAlt = months.joined(separator: "|")
+        if let m = Self.firstMatchGroups(in: out, pattern: #"\b(?:by |in |around |for )?(?:the )?(early|mid|middle of|late|end of|beginning of|start of)?[\s-]*("# + monthAlt + #")\b(?!\s*\d)"#),
+           let monthIndex = months.firstIndex(of: (m.group(2) ?? "").lowercased()) {
+            let part = (m.group(1) ?? "").lowercased()
+            var c = cal.dateComponents([.year], from: today)
+            c.month = monthIndex + 1
+            switch part {
+            case "early", "beginning of", "start of": c.day = 5
+            case "mid", "middle of":                  c.day = 15
+            case "late":                              c.day = 25
+            default:                                  c.day = 1
+            }
+            if var d = cal.date(from: c) {
+                if part == "end of", let range = cal.range(of: .day, in: .month, for: d) {
+                    c.day = range.count; d = cal.date(from: c) ?? d
+                }
+                if d < today, let next = cal.date(byAdding: .year, value: 1, to: d) { d = next }
+                out = out.replacingOccurrences(of: m.matched, with: " ")
+                return finish(d)
+            }
         }
 
         // ── "the 15th", "by the 3rd" ──

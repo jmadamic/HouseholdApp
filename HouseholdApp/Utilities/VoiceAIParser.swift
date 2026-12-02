@@ -43,7 +43,7 @@ enum VoiceParsers {
 @available(iOS 26.0, *)
 @Generable
 enum AIListKind {
-    case chore, shopping, meal, packing
+    case chore, shopping, meal, packing, plant, want
 }
 
 @available(iOS 26.0, *)
@@ -58,9 +58,9 @@ struct AIVoiceItem {
 @available(iOS 26.0, *)
 @Generable
 struct AIVoiceResult {
-    @Guide(description: "chore = a household task; shopping = things to buy; meal = a dish to eat on a day; packing = things to pack for a trip.")
+    @Guide(description: "chore = a household task; shopping = everyday things to buy; meal = a dish to eat on a day; packing = things to pack for a trip; plant = something growing in the garden; want = a bigger thing someone is researching or wants to get, like a new couch or dishwasher.")
     var kind: AIListKind
-    @Guide(description: "For a chore: a short task in the imperative, e.g. 'Take out the garbage'. For a meal: the dish, e.g. 'Tacos', or empty. Never include dates, times, repeats or people. Empty for shopping and packing.")
+    @Guide(description: "For a chore: a short task in the imperative, e.g. 'Take out the garbage'. For a meal: the dish, e.g. 'Tacos', or empty. For a plant: the crop, e.g. 'Tomatoes'. For a want: the thing, e.g. 'Dishwasher'. Never include dates, times, repeats, budgets or people. Empty for shopping and packing.")
     var title: String
     @Guide(description: "For shopping or packing: every separate item mentioned. Empty for chores and meals.")
     var items: [AIVoiceItem]
@@ -76,6 +76,16 @@ struct AIVoiceResult {
     var mealType: String
     @Guide(description: "Trip name from the given list if one was named, else empty.")
     var trip: String
+    @Guide(description: "For a plant: the exact words saying when it will be ready to harvest, e.g. 'in 60 days', 'mid August'. Empty if not said.")
+    var readyWords: String
+    @Guide(description: "For a plant: the exact words saying when it was planted, e.g. 'yesterday', 'last Saturday'. Empty if not said.")
+    var plantedWords: String
+    @Guide(description: "For a want: the budget exactly as spoken, e.g. 'under $800'. Empty if none.")
+    var budget: String
+    @Guide(description: "For a want: qualities it must have, short, e.g. 'Quiet', 'Third rack'. Empty if none.")
+    var mustHaves: [String]
+    @Guide(description: "For a want: qualities that would be nice (said with ideally, preferably, nice to have). Empty if none.")
+    var niceToHaves: [String]
 }
 
 @available(iOS 26.0, *)
@@ -167,6 +177,8 @@ final class AppleIntelligenceVoiceParser: VoiceIntentParsing {
         "don't forget sunscreen and towels for the lake" → packing; items: sunscreen, towels; trip "the lake" only if it is in the trip list.
         "Jo has to take the garbage out every Tuesday night" → chore "Take out the garbage"; repeat "every Tuesday"; when "Tuesday night"; people: Jo.
         "let's do tacos for dinner Friday" → meal "Tacos"; mealType dinner; when "Friday".
+        "planted 3 tomato plants yesterday, ready in 60 days" → plant "Tomatoes"; plantedWords "yesterday"; readyWords "in 60 days".
+        "looking for a couch under $1500 that's comfy, ideally grey" → want "Couch"; budget "under $1500"; mustHaves: Comfy; niceToHaves: Grey.
         """
     }
 
@@ -184,7 +196,12 @@ final class AppleIntelligenceVoiceParser: VoiceIntentParsing {
         case .shopping: intent.kind = .shopping
         case .meal:     intent.kind = .meal
         case .packing:  intent.kind = .packing
+        case .plant:    intent.kind = .plant
+        case .want:     intent.kind = .want
         }
+        // Plants and wants have their own fields; the rest is for the others.
+        if intent.kind == .plant { return mergePlant(ai, into: intent, transcript: transcript, context: context, fallback: fallback, heard: heard) }
+        if intent.kind == .want  { return mergeWant(ai, into: intent, transcript: transcript, context: context, fallback: fallback, heard: heard) }
 
         // Repeats and dates from the quoted words, via the rules resolvers;
         // the rules' own reading of the whole sentence fills any gap.
@@ -256,6 +273,8 @@ final class AppleIntelligenceVoiceParser: VoiceIntentParsing {
             }
             if intent.items.isEmpty { return nil }
         case .chore:
+            intent.isGardening = fallback.isGardening || context.defaultKind == .plant
+                || Self.spoken("garden", in: transcript)
             intent.title = rules.tidy(ai.title, fallback: "")
             if intent.title.isEmpty || !Self.mostlySpoken(intent.title, heard: heard) { return nil }
         case .meal:
@@ -266,7 +285,74 @@ final class AppleIntelligenceVoiceParser: VoiceIntentParsing {
             let spokenType = Self.spoken(type, in: transcript) || (type == "dinner" && Self.spoken("supper", in: transcript))
             intent.mealType = spokenType ? (MealType(rawValue: type) ?? .dinner) : (fallback.mealType ?? .dinner)
             if intent.date == nil { intent.date = Calendar.current.startOfDay(for: context.now) }
+        case .plant, .want:
+            break   // handled above
         }
+        return intent
+    }
+
+    private func mergePlant(_ ai: AIVoiceResult, into base: VoiceIntent, transcript: String,
+                            context: VoiceContext, fallback: VoiceIntent, heard: Set<String>) -> VoiceIntent? {
+        var intent = base
+        intent.title = rules.tidy(ai.title, fallback: "")
+        guard !intent.title.isEmpty, Self.mostlySpoken(intent.title, heard: heard) else { return nil }
+        // "Plants" / "Seedlings" isn't a crop; the rules' name is better then.
+        let generic: Set<String> = ["plant", "plants", "seedling", "seedlings", "veggies", "vegetables", "seeds", "crop", "crops"]
+        if generic.contains(intent.title.lowercased()), fallback.kind == .plant, !fallback.title.isEmpty {
+            intent.title = fallback.title
+        }
+        let cal = Calendar.current
+        let ready = rules.extractDateDetailed(ai.readyWords, now: context.now)
+        intent.date = ready.date.map { cal.startOfDay(for: $0) } ?? (fallback.kind == .plant ? fallback.date : nil)
+        let planted = rules.extractDateDetailed(ai.plantedWords, now: context.now)
+        intent.plantedAt = planted.date.map { cal.startOfDay(for: $0) } ?? (fallback.kind == .plant ? fallback.plantedAt : nil)
+        // Quantity and "always ready" come from the rules' exact reading.
+        if fallback.kind == .plant {
+            intent.quantity = fallback.quantity
+            intent.alwaysReady = fallback.alwaysReady && intent.date == nil
+        }
+        if !intent.alwaysReady, intent.date == nil,
+           RuleBasedVoiceIntentParser.alwaysReadyPlants.contains(intent.title.lowercased()) {
+            intent.alwaysReady = true
+        }
+        intent.assignedMembers = []
+        return intent
+    }
+
+    private func mergeWant(_ ai: AIVoiceResult, into base: VoiceIntent, transcript: String,
+                           context: VoiceContext, fallback: VoiceIntent, heard: Set<String>) -> VoiceIntent? {
+        var intent = base
+        intent.title = rules.tidy(ai.title, fallback: "")
+        guard !intent.title.isEmpty, Self.mostlySpoken(intent.title, heard: heard) else { return nil }
+        // A budget only if its number was actually said.
+        let digits = ai.budget.filter(\.isNumber)
+        let spokenDigits = transcript.filter(\.isNumber)
+        if fallback.kind == .want, let exact = fallback.budget {
+            intent.budget = exact                       // rules normalise "$" and words
+        } else if !digits.isEmpty, spokenDigits.contains(digits) {
+            var b = ai.budget.trimmingCharacters(in: .whitespaces)
+            if !b.contains("$"), let r = b.range(of: #"\d"#, options: .regularExpression) {
+                b.insert("$", at: r.lowerBound)
+            }
+            intent.budget = b
+        }
+        func grounded(_ list: [String], must: Bool) -> [VoiceCriterion] {
+            list.compactMap { raw in
+                let text = rules.tidy(raw, fallback: "")
+                return !text.isEmpty && Self.mostlySpoken(text, heard: heard) ? VoiceCriterion(text: text, isMustHave: must) : nil
+            }
+        }
+        // The rules read must/nice from the exact words ("has to be",
+        // "would be nice"); the model sometimes mixes them up. Use the rules'
+        // list when they found one, the model's otherwise.
+        if fallback.kind == .want, !fallback.criteria.isEmpty {
+            intent.criteria = fallback.criteria
+        } else {
+            intent.criteria = grounded(ai.mustHaves, must: true) + grounded(ai.niceToHaves, must: false)
+        }
+        let spokenPeople = ai.people.filter { Self.spoken($0, in: transcript) }
+        intent.assignedMembers = RuleBasedVoiceIntentParser.memberIndices(for: spokenPeople, members: context.members)
+        if intent.assignedMembers.isEmpty { intent.assignedMembers = fallback.assignedMembers }
         return intent
     }
 

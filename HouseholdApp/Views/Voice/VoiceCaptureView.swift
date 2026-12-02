@@ -21,6 +21,7 @@ struct VoiceCaptureView: View {
     @EnvironmentObject private var shoppingStore: ShoppingStore
     @EnvironmentObject private var packingStore: PackingStore
     @EnvironmentObject private var tripStore: TripStore
+    @EnvironmentObject private var wishStore: WishStore
 
     @StateObject private var speech = SpeechCapture()
     @State private var isParsing = false
@@ -31,6 +32,18 @@ struct VoiceCaptureView: View {
     @State private var choreDraft: ChoreDoc? = nil
     @State private var shoppingDraft: ShoppingItemDoc? = nil
     @State private var mealDraft: MealDoc? = nil
+    @State private var plantDraft: GardenPlantDoc? = nil
+    // Wants review
+    @State private var wantName = ""
+    @State private var wantBudget = ""
+    @State private var wantCriteria: [ReviewCriterion] = []
+
+    private struct ReviewCriterion: Identifiable {
+        let id = UUID()
+        var include = true
+        var text: String
+        var isMustHave: Bool
+    }
 
     @State private var parser: any VoiceIntentParsing = VoiceParsers.best()
 
@@ -44,13 +57,15 @@ struct VoiceCaptureView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if let intent, intent.kind == .shopping || intent.kind == .packing {
+                if let intent, intent.kind == .want {
+                    wantReview(intent)
+                } else if let intent, intent.kind == .shopping || intent.kind == .packing {
                     reviewList(intent)
                 } else {
                     listeningView
                 }
             }
-            .navigationTitle(intent.map { $0.kind == .packing ? "Packing List" : "Shopping List" } ?? "Voice Entry")
+            .navigationTitle(intent.map { $0.kind == .want ? "New Want" : $0.kind == .packing ? "Packing List" : "Shopping List" } ?? "Voice Entry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -78,6 +93,9 @@ struct VoiceCaptureView: View {
             }
             .sheet(item: $mealDraft, onDismiss: { dismiss() }) { draft in
                 MealFormView(meal: draft, isPrefilledDraft: true)
+            }
+            .sheet(item: $plantDraft, onDismiss: { dismiss() }) { draft in
+                PlantFormView(plant: draft, isPrefilledDraft: true)
             }
             .sheet(item: $shoppingDraft, onDismiss: { dismiss() }) { draft in
                 ShoppingFormView(item: draft, isPrefilledDraft: true)
@@ -173,6 +191,12 @@ struct VoiceCaptureView: View {
         case .chore:    return ["Take out the garbage every Tuesday",
                                 "Alex needs to mow the lawn this weekend",
                                 "Remind me to call the plumber tomorrow at 3"]
+        case .plant:    return ["Planted 3 tomato plants today, ready in 60 days",
+                                "Basil, always ready",
+                                "Weed the vegetable beds on Saturday"]
+        case .want:     return ["Looking for a dishwasher under $800 that's quiet",
+                                "A new couch, must be comfy, ideally grey",
+                                "Winter tires for Alex's car"]
         }
     }
 
@@ -213,7 +237,106 @@ struct VoiceCaptureView: View {
             store = result.store ?? ""
             tripId = result.tripId ?? tripStore.activeTrips.first?.id ?? ""
             intent = result
+        case .plant:
+            plantDraft = plantDoc(from: result)
+        case .want:
+            wantName = result.title
+            wantBudget = result.budget ?? ""
+            wantCriteria = result.criteria.map { ReviewCriterion(text: $0.text, isMustHave: $0.isMustHave) }
+            intent = result
         }
+    }
+
+    // MARK: - Want review
+
+    @ViewBuilder
+    private func wantReview(_ intent: VoiceIntent) -> some View {
+        Form {
+            Section {
+                TextField("What do you want?", text: $wantName)
+                TextField("Budget (optional, e.g. \"under $1500\")", text: $wantBudget)
+            } header: {
+                Text("\u{201C}\(intent.transcript)\u{201D}").textCase(nil)
+            } footer: {
+                if intent.usedAppleIntelligence {
+                    Label("Understood with Apple Intelligence", systemImage: "sparkles")
+                }
+            }
+
+            if !wantCriteria.isEmpty {
+                Section {
+                    ForEach($wantCriteria) { $c in
+                        HStack(spacing: 12) {
+                            Button { c.include.toggle() } label: {
+                                Image(systemName: c.include ? "checkmark.circle.fill" : "circle")
+                                    .font(.title3)
+                                    .foregroundStyle(c.include ? Color.accentColor : Color.secondary)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(c.include ? "Included" : "Left out")
+                            TextField("Quality", text: $c.text)
+                                .foregroundStyle(c.include ? .primary : .secondary)
+                            Button { c.isMustHave.toggle() } label: {
+                                Text(c.isMustHave ? "Must" : "Nice")
+                                    .font(.caption2.weight(.medium))
+                                    .foregroundStyle(c.isMustHave ? Color.accentColor : Color.secondary)
+                                    .padding(.horizontal, 8).padding(.vertical, 4)
+                                    .background((c.isMustHave ? Color.accentColor : Color.secondary).opacity(0.12), in: Capsule())
+                                    .frame(minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(c.isMustHave ? "Must have" : "Nice to have")
+                            .accessibilityHint("Double tap to switch")
+                        }
+                    }
+                    .onDelete { wantCriteria.remove(atOffsets: $0) }
+                } header: {
+                    Text("What it needs")
+                } footer: {
+                    Text("Tap Must or Nice to switch. You can add notes and links after.")
+                }
+            }
+
+            if !intent.assignedMembers.isEmpty {
+                Section {
+                    LabeledContent("For", value: intent.assignedMembers.map { appSettings.memberName(at: $0) }.joined(separator: ", "))
+                }
+            }
+
+            Section {
+                Button {
+                    addWant(intent)
+                } label: {
+                    Text("Add to Wants")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(wantName.trimmingCharacters(in: .whitespaces).isEmpty)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                Button("Say It Again") { restart() }
+            }
+        }
+    }
+
+    private func addWant(_ intent: VoiceIntent) {
+        guard let hid = householdCtrl.household?.id else { return }
+        let budget = wantBudget.trimmingCharacters(in: .whitespaces)
+        let criteria = wantCriteria
+            .filter { $0.include && !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
+            .map { WishCriterion(text: $0.text.trimmingCharacters(in: .whitespaces), isMustHave: $0.isMustHave) }
+        wishStore.save(WishDoc(
+            id: UUID().uuidString, name: wantName.trimmingCharacters(in: .whitespaces),
+            status: WishStatus.looking.rawValue, notes: [], criteria: criteria, links: [],
+            budget: budget.isEmpty ? nil : budget,
+            assignedToMembers: intent.assignedMembers, createdAt: Date()
+        ), householdId: hid)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        dismiss()
     }
 
     // MARK: - Review list (shopping / packing)
@@ -353,12 +476,25 @@ struct VoiceCaptureView: View {
             categoryId: nil, sortOrder: 0, createdAt: Date()
         )
         chore.customRepeat = intent.customRepeat
+        if intent.isGardening { chore.isGardening = true }
         if let date = intent.date {
             chore.dueDateTypeEnum = .specificDate
             chore.dueDate = date
             chore.hasDueTime = intent.hasTime
         }
         return chore
+    }
+
+    private func plantDoc(from intent: VoiceIntent) -> GardenPlantDoc {
+        let ready = Calendar.current.startOfDay(for: intent.date ?? Date())
+        var plant = GardenPlantDoc(
+            id: UUID().uuidString, name: intent.title, quantity: intent.quantity,
+            expectedReadyDate: ready, plantedAt: intent.plantedAt, notes: nil,
+            isHarvested: false, harvestedAt: nil, createdAt: Date()
+        )
+        plant.isAlwaysReady = intent.alwaysReady
+        plant.harvests = intent.alwaysReady ? [] : [PlantHarvest(expectedDate: ready)]
+        return plant
     }
 
     private func mealDoc(from intent: VoiceIntent) -> MealDoc {
