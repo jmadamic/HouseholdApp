@@ -69,7 +69,7 @@ final class SyncMonitor: ObservableObject {
         let stuck = waitStartedAt.map { Date().timeIntervalSince($0) > behindAfter } ?? false
         let next: Status = !isOnline ? .offline : (stuck ? .behind : .synced)
         guard next != status else { return }
-        withAnimation(.snappy) { status = next }
+        withMotion(.snappy) { status = next }
         if next != .synced, let text = SyncBanner.text(for: next) {
             UIAccessibility.post(notification: .announcement, argument: text)
         }

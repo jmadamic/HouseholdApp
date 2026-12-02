@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T23:41:18.109251+00:00",
+  "generatedAt": "2026-12-02T23:55:58.165948+00:00",
   "title": "Design System: HouseholdApp",
   "extensions": {
     "colorMeta": {
@@ -17,7 +17,7 @@
           "#BEE1CC",
           "#E9F5ED"
         ],
-        "note": "Light #2E7A4C (5.24:1 on white); dark appearance #45A86D. Was #45A86D in both until Dec 2026 (2.97:1 on white)."
+        "note": "Light #2E7A4C (5.24:1 on white); dark #45A86D; Increase Contrast #1F5C38 light / #6CCB93 dark. Was #45A86D in both until Dec 2026 (2.97:1 on white)."
       },
       "member-blue": {
         "role": "secondary",
@@ -334,7 +334,7 @@
       "name": "Undo Banner",
       "kind": "custom",
       "refersTo": "undo-banner",
-      "description": "Shown for 5s (30s with VoiceOver or Switch Control) after a single-item delete, just above the tab bar: message plus an Undo text button on a system material. No shadow.",
+      "description": "Shown for 5s (30s with VoiceOver or Switch Control) after a single-item delete, just above the tab bar: message plus an Undo text button on a system material. Slides in unless Reduce Motion is on. No shadow.",
       "html": "<div class=\"ds-undo\"><span>Deleted \"Milk\"</span><button>Undo</button></div>",
       "css": ".ds-undo{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 16px;margin:0 16px;border-radius:12px;background:rgba(242,242,247,.85);backdrop-filter:blur(20px);font:400 15px -apple-system,system-ui}.ds-undo button{background:none;border:0;color:#2E7A4C;font:600 15px -apple-system,system-ui}"
     },
@@ -410,7 +410,7 @@
       {
         "name": "The Accessible Control Rule",
         "section": "accessibility",
-        "body": "WCAG 2.1 AA in light and dark. Every tappable thing is a Button (never .onTapGesture) with a name and, in pickers, the .isSelected trait; every TextEditor and hidden-label Picker has a real accessibility name; colored text on a wash is 4.5:1 via .readableText; timed UI waits 30s under VoiceOver/Switch Control."
+        "body": "WCAG 2.1 AA in light and dark. Every tappable thing is a Button (never .onTapGesture) with a name and, in pickers, the .isSelected trait; every TextEditor and hidden-label Picker has a real accessibility name; colored text on a wash is 4.5:1 via .readableText; timed UI waits 30s under VoiceOver/Switch Control. Animations go through withMotion (Reduce Motion); Increase Contrast raises tinted text to 7:1; fixed-size glyphs scale with @ScaledMetric; the bottom bar offers the Large Content Viewer and 44 pt arrows."
       }
     ],
     "dos": [

@@ -28,7 +28,7 @@ Data lives in **Cloud Firestore** and syncs in real time between everyone in the
 | **Local notifications** | Reminders for chore due dates, shopping need-by dates, garden harvests, trips (with how many items are left to pack) and planned meals. Settings → Notifications sets the reminder time, whose items (everyone's / mine and shared / shared only), and for each kind an on/off switch, a reminder on the day and an early reminder 1, 2, 3 or 7 days before. Things with a set time remind at that time. Device-local, so each phone chooses its own. **Trip reminders can be set per trip**: open a trip → Edit (or swipe the trip right → Edit) → Reminders → Custom, then tick any of on the day, 1/2/3 days, 1 week, 2 weeks or 30 days before, and pick a time. Custom reminders are saved on the trip, so every phone gets them (each phone's Trips switch in Settings still turns trip reminders off on that phone); the trip row shows a bell with the schedule. Use default goes back to each phone's own setting |
 | **Auto-cleanup** | Completed chores, purchased items, past meals, ended trips, and harvested or done-for-the-season plants are deleted automatically after 1 week |
 | **Easy UI** | Swipe to complete or delete; tap a row to edit; colour-coded urgency sections; VoiceOver labels and 44 pt tap targets throughout |
-| **Accessibility** | Built to WCAG 2.1 AA: text and tags meet 4.5:1 contrast in light and dark mode (tag colors are shaded automatically), every button, picker tile and text box has a VoiceOver name and selected state, and the Undo banner stays 30 seconds instead of 5 while VoiceOver or Switch Control is on |
+| **Accessibility** | Built to WCAG 2.1 AA: text and tags meet 4.5:1 contrast in light and dark mode (tag colors are shaded automatically), every button, picker tile and text box has a VoiceOver name and selected state, and the Undo banner stays 30 seconds instead of 5 while VoiceOver or Switch Control is on. Increase Contrast darkens the green and tags further, Reduce Motion stops the bounces and slides, and at the largest text sizes a long-press on a bottom-bar tab shows it enlarged |
 | **Scrolling bottom bar** | All seven tabs live in one bar with no More screen: five show at a time; swipe the bar or tap its arrows for the rest. Settings → Tabs turns tabs off and sets their order by dragging (per device). A hidden tab's data stays and keeps syncing; Settings can't be hidden |
 | **First-launch setup** | A new install opens a short welcome: what the app does, then Start a new household (your name, everyone else's, then the invite) or Join someone's (code, then "which one is you"), then which tabs to show and a few tips. Joining deletes the empty household the install created. Phones that already had a household skip it. The notification permission prompt waits until setup is done |
 | **Invite links** | Settings → Household Sharing → Send Invite Link (and the setup's invite step) shares `https://jmadamic.github.io/HouseholdApp/join.html#CODE`. That page shows the code and an Open in MapleHome button (`householdapp://join/CODE`), which asks before switching households. The code travels in the `#` part, which browsers never send to a server |
@@ -76,6 +76,7 @@ HouseholdApp/
     │   └── AppSettings.swift           ← Observable wrapper for UserDefaults (names, stores, item types, icons, notification prefs)
     │
     ├── Firebase/
+    │   ├── AppCheckSetup.swift         ← Firebase App Check: App Attest in release, debug provider (token in Settings → About) in debug
     │   ├── AuthController.swift        ← Anonymous sign-in on first launch; optional Google upgrade
     │   ├── HouseholdController.swift   ← Find-or-create/join/leave household; invite codes; member names
     │   ├── HouseholdDoc.swift          ← /households/{id}: memberIds, ownerId, inviteCode, memberNames, accounts, joinCodes
@@ -101,6 +102,7 @@ HouseholdApp/
     │   ├── SpeechCapture.swift         ← On-device speech-to-text (SFSpeechRecognizer)
     │   ├── VoiceIntentParser.swift     ← Turns a transcript into a draft chore / shopping item
     │   ├── Color+Hex.swift             ← Color ↔ "#RRGGBB" hex string conversion
+    │   ├── Motion.swift                ← `withMotion`: animations that respect Reduce Motion
     │   ├── IconView.swift              ← Shared icon + label components, row tags (`tagPill`, `TagRow`), contrast-safe tinted text (`readableText`), assignee avatars, person filter menu
     │   ├── PhotoViews.swift            ← Photo section for forms, thumbnails, full-screen viewer, camera, row badge
     │   └── NotificationManager.swift   ← Local reminders for every dated thing, rebuilt in one pass (UNUserNotificationCenter)
@@ -200,6 +202,10 @@ Each person uses their own device and their own (anonymous or Google) Firebase a
 - Each store (`ChoreStore`, `ShoppingStore`, `MealStore`, `CategoryStore`) keeps a snapshot listener open, so remote edits appear immediately; Firestore's local cache keeps the app working offline.
 - Signing in with Google links the anonymous account, preserving the same UID (and therefore household membership) across reinstalls.
 - **Delete Account** finds every household listing the account's UID. If it's the only member, the whole household is deleted the same way as leaving last; otherwise it removes itself from `memberIds` and deletes its own `accounts.<uid>` and `joinCodes.<uid>` entries. What it added to a shared household stays with the others. Then the Firebase user is deleted. No rules change was needed: members may already remove themselves and edit other fields.
+
+### App Check
+
+Every request to Firestore and Auth carries a Firebase App Check token proving it comes from the app on a real device, so the API key in the app can't be used from a script to create accounts or use up the free plan's daily quota. App Store builds use App Attest (paid team); the sideloaded Debug builds use a debug token that each install creates and shows in **Settings → About**. **Enforcement is off** until every phone's token is registered in Firebase console → App Check → Manage debug tokens; turn it on per product (Cloud Firestore, Authentication) there. With enforcement on, run the rules test with `APPCHECK_DEBUG_TOKEN=<registered token> python3 scripts/test-firestore-rules.py`.
 
 ### Privacy, App Store
 

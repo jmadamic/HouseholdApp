@@ -15,6 +15,10 @@ struct VoiceCaptureView: View {
     /// The tab voice was opened from: the kind assumed when nothing says otherwise.
     var defaultKind: VoiceIntentKind = .chore
 
+    /// The mic glyph grows with Dynamic Type.
+    @ScaledMetric(relativeTo: .largeTitle) private var micSize: CGFloat = 48
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appSettings: AppSettings
     @EnvironmentObject private var householdCtrl: HouseholdController
@@ -120,9 +124,9 @@ struct VoiceCaptureView: View {
                         ProgressView().controlSize(.large)
                     } else {
                         Image(systemName: speech.isRecording ? "waveform" : "mic.fill")
-                            .font(.system(size: 48))
+                            .font(.system(size: micSize))
                             .foregroundStyle(speech.isRecording ? Color.red : Color.accentColor)
-                            .symbolEffect(.variableColor.iterative, isActive: speech.isRecording)
+                            .symbolEffect(.variableColor.iterative, isActive: speech.isRecording && !reduceMotion)
                     }
                 }
             }

@@ -29,6 +29,7 @@ struct HouseholdAppApp: App {
     @State private var pendingInviteCode: String?
 
     init() {
+        AppCheckSetup.install()   // must come before configure()
         FirebaseApp.configure()
         NotifCategory.registerDefaults()
         // A phone that already had a household before setup and the generic

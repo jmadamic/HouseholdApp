@@ -806,6 +806,24 @@ private struct AboutSettingsPage: View {
                     Label("Privacy Policy", systemImage: "hand.raised")
                 }
             }
+            #if DEBUG
+            if let token = AppCheckSetup.debugToken() {
+                Section {
+                    Text(token)
+                        .font(.footnote.monospaced())
+                        .textSelection(.enabled)
+                    Button {
+                        UIPasteboard.general.string = token
+                    } label: {
+                        Label("Copy Token", systemImage: "doc.on.doc")
+                    }
+                } header: {
+                    Text("App Check debug token")
+                } footer: {
+                    Text("Debug builds only. Register it in Firebase console → App Check → Apps → Manage debug tokens before turning on enforcement, or this phone stops syncing.")
+                }
+            }
+            #endif
         }
         .navigationTitle("About")
         .navigationBarTitleDisplayMode(.inline)
