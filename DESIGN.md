@@ -2,7 +2,8 @@
 name: HouseholdApp
 description: A shared household board for chores, shopping, meals, garden, packing, and wishes.
 colors:
-  household-green: "#45A86D"
+  household-green: "#2E7A4C"
+  household-green-dark: "#45A86D"
   member-blue: "#007AFF"
   member-pink: "#FF2D55"
   member-green: "#34C759"
@@ -117,7 +118,7 @@ Density is that of a good to-do list: one line of title, one line of quiet metad
 A bright, playful, many-hued palette held together by one rule: color is always tinted, never flooded.
 
 ### Primary
-- **Household Green** (#45A86D): the app tint (`AccentColor`). Toolbar buttons, links, selected icon tiles, toggles. The one color that belongs to the app rather than to a person.
+- **Household Green** (#2E7A4C light / #45A86D dark): the app tint (`AccentColor`, which has a dark-appearance variant). Toolbar buttons, links, selected icon tiles, toggles. The one color that belongs to the app rather than to a person. The light value was #45A86D until Dec 2026, which is only 2.97:1 on white; #2E7A4C is 5.24:1 on white and 4.70:1 on the grouped background, so tint-colored text passes WCAG AA.
 
 ### Secondary
 - **Member colors**, assigned by member index and cycling: Member Blue (#007AFF), Member Pink (#FF2D55), Member Green (#34C759), Member Orange (#FF9500), Member Teal (#30B0C7), Member Red (#FF3B30), Member Mint (#00C7BE), Member Indigo (#5856D6). Used on assignee badges and note authorship in Wants.
@@ -134,7 +135,7 @@ A bright, playful, many-hued palette held together by one rule: color is always 
 Hex values above are the light-appearance system values; in code they are always the semantic SwiftUI colors (`.blue`, `.secondary`, `Color(.systemGroupedBackground)`), which adapt to Dark Mode and Increase Contrast.
 
 ### Named Rules
-**The Twelve Percent Rule.** A colored background is the color at 12% opacity (0.1–0.15 for emphasis panels), with the full-strength color on the glyph or text above it. Never a solid colored chip with white text, except a selected icon tile.
+**The Twelve Percent Rule.** A colored background is the color at 12% opacity (0.1–0.15 for emphasis panels), with the color on the glyph or text above it. Text and small glyphs on a wash go through `.readableText(color, wash:)` (or `.tagPill`, which calls it): it keeps the color but shades it toward black in light mode, or white in dark, until it reaches 4.5:1. Full-strength yellow, orange, green and mint text on a 12% wash is under 2:1 in light mode. Never a solid colored chip with white text, except a selected icon tile.
 
 **The Red Means Late Rule.** Red text is reserved for overdue dates and overdue section headers, and destructive actions. Don't use it for decoration, even though red is also a member color slot.
 
@@ -180,12 +181,12 @@ Three corner sizes and two pure geometric shapes: 8 pt for small icon tiles in p
 The signature interaction. An SF Symbol `circle` in secondary color that becomes `checkmark.circle.fill` in green when done, at Title 2 inside a 44×44 pt hit area. Toggling plays a haptic; the completed row drops to 60% opacity with a struck-through title.
 
 ### Badges (chips)
-- **Style:** Caption 2 Medium text in the badge's color, on a 12% wash of the same color, capsule shape, 2×6 pt padding. Often led by a small SF Symbol at Caption 2 size, 3 pt from the text. Build them with `.tagPill(color)` (Utilities/IconView.swift), which sets all of that.
+- **Style:** Caption 2 Medium text in the badge's color (contrast-adjusted to 4.5:1 by `.readableText`), on a 12% wash of the same color, capsule shape, 2×6 pt padding. Often led by a small SF Symbol at Caption 2 size, 3 pt from the text. Build them with `.tagPill(color)` (Utilities/IconView.swift), which sets all of that.
 - **Always one line:** a badge never wraps inside itself. A row's badges sit in a `TagRow`, which moves a whole badge to the next line when the row runs out of room (an HStack squeezed them until "Basement" split over two lines). A badge wider than the whole row truncates with "…". Plain caption metadata in the same row ("Every 2 Weeks", "3 ingredients") is `lineLimit(1)` too, and the trailing date/store column is fixed-size so it never wraps.
 - **Variants:** category, garden "Growing" hint, trip, meal link. Tappable link badges route to the other tab.
 
 ### Assignee Avatars
-Who an item belongs to, at the trailing edge of every row (`AssigneeBadges`): a 20 pt circle (scales with Dynamic Type) holding the member's initial in bold Caption 2, full-strength member color on a 15% wash of it. Two letters ("Jo", "Je") when two members share an initial. Everyone is the two-person glyph in Everyone purple, same treatment. Up to three avatars, then "+N". Never identify a person by color alone: the letter is the identity, the color is the reinforcement.
+Who an item belongs to, at the trailing edge of every row (`AssigneeBadges`): a 20 pt circle (scales with Dynamic Type) holding the member's initial in bold Caption 2, in the member color (contrast-adjusted by `.readableText`) on a 15% wash of it. Two letters ("Jo", "Je") when two members share an initial. Everyone is the two-person glyph in Everyone purple, same treatment. Up to three avatars, then "+N". Never identify a person by color alone: the letter is the identity, the color is the reinforcement.
 
 ### Lists and Rows
 - **Container:** `.insetGrouped` list; white cells on the grouped background.
@@ -194,7 +195,7 @@ Who an item belongs to, at the trailing edge of every row (`AssigneeBadges`): a 
 - **Tap to edit:** the whole row is a button (`.rowTap`) that dims while pressed; check circles and link badges inside it keep their own taps.
 
 ### Undo Banner
-After a delete: a single line ("Deleted \"Milk\"") with an Undo text button, on `.regularMaterial` with 12 pt corners, 16 pt inset, just above the tab bar. Stays 5 seconds, announced to VoiceOver. It's the only floating element in the app, and it carries no shadow.
+After a delete: a single line ("Deleted \"Milk\"") with an Undo text button, on `.regularMaterial` with 12 pt corners, 16 pt inset, just above the tab bar. Stays 5 seconds (30 while VoiceOver or Switch Control is running, since reaching it takes longer), announced to VoiceOver. It's the only floating element in the app, and it carries no shadow.
 
 ### Person Filter
 A toolbar dropdown (`MemberFilterMenu`) at the trailing edge, before Add: the filter glyph plus the current choice in Subheadline medium tint ("All" or the member's name, truncated past 110 pt). The glyph fills while narrowed, so a filtered list is never mistaken for the whole list. The menu lists All, then each member, with a checkmark on the current one. Filtering shows items assigned to Everyone too. Replaced a segmented bar, which cramped past three members and stacked two bars on Shopping.
@@ -206,7 +207,7 @@ On shopping rows, after the name: the quantity in Caption 2 semibold blue on a 1
 A "Photos" form section (meals, shopping items, plants; and live on the Wants detail screen). Empty: one "Add Photo" row with a camera glyph in tint. With photos: a horizontal row of 72 pt square thumbnails, 8 pt corners, 8 pt apart, then a 72 pt add tile (tint `+` on a 12% accent wash, same corners); uploads show as a spinner tile on `secondarySystemFill`. Add opens a menu: Take Photo, Choose from Library. A thumbnail opens a full-screen black pager with Done and a trash button (confirmed). On rows, a Caption 2 secondary `photo` glyph sits after the name when an item has photos. Errors show as one Caption red line under the strip.
 
 ### Icon Picker Tiles
-40×40 pt tiles, 8 pt corners, six per row. Unselected: accent glyph on a 12% accent wash. Selected: white glyph on solid accent. The one place solid color with white is allowed.
+40×40 pt tiles, 8 pt corners, six per row. Unselected: accent glyph on a 12% accent wash. Selected: white glyph on solid accent. The one place solid color with white is allowed. Every tile (symbols, emoji, and the category color circles) is a `Button` with `.buttonStyle(.plain)`, an `.accessibilityLabel` (`symbolSpokenName` for symbols, the color's name for colors; an emoji reads itself) and `.isSelected` when chosen. Never `.onTapGesture`: VoiceOver can't find or activate it.
 
 ### Feature Header
 At the top of category, store, and item-type forms: a large icon on a 12% wash of the item's color, 14 pt corners, centered.
@@ -229,17 +230,32 @@ A sheet (`PaywallView`) on the grouped background: 64 pt star glyph on a 14 pt-c
 ### Empty States
 `ContentUnavailableView` with an SF Symbol and one sentence telling the user the gesture or button that fills the screen.
 
+## Accessibility
+
+Target: WCAG 2.1 AA in both appearances. The Dec 2026 audit fixed every item below; keep them fixed.
+
+- **Contrast.** Text is 4.5:1, glyphs and control boundaries 3:1. Tint-colored text uses `AccentColor` (light #2E7A4C). Colored text on a wash goes through `.readableText` / `.tagPill`; never `.foregroundStyle(color)` on top of `color.opacity(…)`. A new color role gets its ratio checked in light and dark before it ships.
+- **Every control has a name, a role and a state.** Tappable things are `Button`s (or `.rowTap`), never `.onTapGesture`. Icon-only buttons get `.accessibilityLabel`. Selection grids add `.accessibilityAddTraits(.isSelected)`. Pickers get a real title even when `.labelsHidden()` (`Picker("Requirement type", …)`, not `Picker("", …)`).
+- **Text inputs are named.** A `TextEditor` has no label of its own; add `.accessibilityLabel("Notes")` (or what it holds). A section header doesn't count.
+- **Rows read as one sentence.** Rows combine into a VoiceOver summary with `.accessibilityLabel` (name, status, due, who), and decorative glyphs are hidden.
+- **Nothing is color-only.** People are initials, not dots; selection has a checkmark or stroke as well as color; overdue says "Overdue".
+- **Time limits stretch.** Anything that disappears on a timer (the Undo banner) waits 30 s when `UIAccessibility.isVoiceOverRunning` or `isSwitchControlRunning`.
+- **Dynamic Type.** System text styles only; sizes that sit beside text use `@ScaledMetric`; tags wrap whole into `TagRow` rather than clipping.
+- **Check it.** For UI changes, run the screen with VoiceOver (or the Accessibility Inspector) in the simulator and look at light and dark mode, and at the largest text size.
+
 ## Do's and Don'ts
 
 ### Do:
 - **Do** use stock SwiftUI containers (`List`, `Form`, `NavigationStack`, `.sheet`, `ContentUnavailableView`) before building anything custom.
 - **Do** give every person-related element its member color via `appSettings.memberColor(at:)`, and Everyone purple.
-- **Do** tint backgrounds at 12% with the full color on the glyph (The Twelve Percent Rule).
+- **Do** tint backgrounds at 12% with the color on the glyph, made readable with `.readableText` / `.tagPill` (The Twelve Percent Rule).
 - **Do** keep tap targets at 44×44 pt, add a haptic on toggles, and give rows a VoiceOver summary with `.accessibilityLabel`.
 - **Do** check Light and Dark appearance; the user can force either in Settings.
+- **Do** follow the Accessibility section: Buttons not tap gestures, named inputs and pickers, 4.5:1 text.
 
 ### Don't:
 - **Don't** use fixed point sizes for text (`.caption2`, not `.system(size: 11)`).
 - **Don't** use raw hex for system roles; only user-chosen category colors are hex.
 - **Don't** add shadows, gradients, or custom navigation chrome (the bottom bar is the single exception).
 - **Don't** use red for anything except overdue and destructive states.
+- **Don't** put full-strength colored text straight on its own wash, or use `.onTapGesture` for anything a person taps.

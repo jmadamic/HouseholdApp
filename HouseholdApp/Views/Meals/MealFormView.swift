@@ -113,6 +113,7 @@ struct MealFormView: View {
                     }
                     TextEditor(text: $instructions)
                         .frame(minHeight: 80)
+                        .accessibilityLabel("Instructions")
                         .overlay(alignment: .topLeading) {
                             if instructions.isEmpty {
                                 Text("Type out cooking instructions…")
@@ -130,7 +131,7 @@ struct MealFormView: View {
                 PhotoSection(draft: photos, footer: "The finished dish, or a photo of a recipe card.")
 
                 Section("Notes (optional)") {
-                    TextEditor(text: $notes).frame(minHeight: 60)
+                    TextEditor(text: $notes).frame(minHeight: 60).accessibilityLabel("Notes")
                 }
 
                 Section {

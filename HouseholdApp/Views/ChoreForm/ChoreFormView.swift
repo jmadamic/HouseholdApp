@@ -167,7 +167,7 @@ struct ChoreFormView: View {
                 }
 
                 Section("Notes (optional)") {
-                    TextEditor(text: $notes).frame(minHeight: 80)
+                    TextEditor(text: $notes).frame(minHeight: 80).accessibilityLabel("Notes")
                 }
             }
             .navigationTitle(chore == nil || isPrefilledDraft ? "New Chore" : "Edit Chore")

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-30T22:45:33.041414+00:00",
+  "generatedAt": "2026-12-02T23:41:18.109251+00:00",
   "title": "Design System: HouseholdApp",
   "extensions": {
     "colorMeta": {
@@ -16,7 +16,8 @@
           "#8FCBA7",
           "#BEE1CC",
           "#E9F5ED"
-        ]
+        ],
+        "note": "Light #2E7A4C (5.24:1 on white); dark appearance #45A86D. Was #45A86D in both until Dec 2026 (2.97:1 on white)."
       },
       "member-blue": {
         "role": "secondary",
@@ -271,7 +272,7 @@
       "refersTo": "check-button",
       "description": "44pt round completion target; fills green when done.",
       "html": "<button class=\"ds-check\" aria-label=\"Mark done\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\"><circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/></svg></button><button class=\"ds-check ds-check-done\" aria-label=\"Done\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"currentColor\"/><path d=\"M7 12.5l3.2 3.2L17 9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button>",
-      "css": ".ds-check{width:44px;height:44px;display:inline-grid;place-items:center;background:none;border:0;color:rgba(60,60,67,.6);cursor:pointer;transition:transform .15s}.ds-check:active{transform:scale(.9)}.ds-check:focus-visible{outline:2px solid #45A86D;outline-offset:2px;border-radius:50%}.ds-check-done{color:#34C759}"
+      "css": ".ds-check{width:44px;height:44px;display:inline-grid;place-items:center;background:none;border:0;color:rgba(60,60,67,.6);cursor:pointer;transition:transform .15s}.ds-check:active{transform:scale(.9)}.ds-check:focus-visible{outline:2px solid #2E7A4C;outline-offset:2px;border-radius:50%}.ds-check-done{color:#34C759}"
     },
     {
       "name": "Member Badge",
@@ -285,7 +286,7 @@
       "name": "Row Tags",
       "kind": "chip",
       "refersTo": "badge",
-      "description": "A row's tags (category, type, status, repeat) in a TagRow: each tag stays on one line, and a whole tag moves to the next line when the row is full. Built with .tagPill(color); icon at Caption 2, 3 pt from the text.",
+      "description": "A row's tags (category, type, status, repeat) in a TagRow: each tag stays on one line, and a whole tag moves to the next line when the row is full. Built with .tagPill(color); icon at Caption 2, 3 pt from the text. Text and icon color is contrast-adjusted to 4.5:1 against the wash (.readableText).",
       "html": "<div class=\"ds-tags\"><span class=\"ds-tag\" style=\"--c:#007AFF\">&#9733; Basement</span><span class=\"ds-tagmeta\">&#8635; Every 2 Weeks</span></div>",
       "css": ".ds-tags{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-family:-apple-system, system-ui, 'SF Pro Text', sans-serif}.ds-tag{font:500 11px/1.3 -apple-system, system-ui, 'SF Pro Text', sans-serif;color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);padding:2px 6px;border-radius:999px;white-space:nowrap}.ds-tagmeta{font-size:11px;color:rgba(60,60,67,.6);white-space:nowrap}"
     },
@@ -311,7 +312,7 @@
       "refersTo": "badge-member",
       "description": "Toolbar dropdown: filter glyph + current choice in tint; glyph fills while narrowed.",
       "html": "<button class=\"ds-pfilter ds-pf-on\" aria-label=\"Filter by person\" aria-haspopup=\"menu\"><span class=\"ds-pf-glyph\" aria-hidden=\"true\">≡</span>Jordan</button>",
-      "css": ".ds-pfilter{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:#45A86D;font:500 15px -apple-system, system-ui, 'SF Pro Text', sans-serif;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.ds-pfilter:focus-visible{outline:2px solid #45A86D;outline-offset:2px}.ds-pf-glyph{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid #45A86D;font-size:12px}.ds-pf-on .ds-pf-glyph{background:#45A86D;color:#fff}"
+      "css": ".ds-pfilter{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:#2E7A4C;font:500 15px -apple-system, system-ui, 'SF Pro Text', sans-serif;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.ds-pfilter:focus-visible{outline:2px solid #2E7A4C;outline-offset:2px}.ds-pf-glyph{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid #2E7A4C;font-size:12px}.ds-pf-on .ds-pf-glyph{background:#2E7A4C;color:#fff}"
     },
     {
       "name": "Icon Tile",
@@ -319,7 +320,7 @@
       "refersTo": "icon-tile",
       "description": "Icon picker tile; solid accent only when selected.",
       "html": "<button class=\"ds-tile\">🛒</button><button class=\"ds-tile ds-tile-sel\">🍳</button>",
-      "css": ".ds-tile{width:40px;height:40px;border-radius:8px;border:0;font-size:20px;background:rgba(69,168,109,.12);color:#45A86D;cursor:pointer;margin-right:8px}.ds-tile:hover{background:rgba(69,168,109,.2)}.ds-tile-sel{background:#45A86D;color:#fff}"
+      "css": ".ds-tile{width:40px;height:40px;border-radius:8px;border:0;font-size:20px;background:rgba(46,122,76,.12);color:#2E7A4C;cursor:pointer;margin-right:8px}.ds-tile:hover{background:rgba(46,122,76,.2)}.ds-tile-sel{background:#2E7A4C;color:#fff}"
     },
     {
       "name": "Assignee Avatars",
@@ -333,9 +334,9 @@
       "name": "Undo Banner",
       "kind": "custom",
       "refersTo": "undo-banner",
-      "description": "Shown for 5s after a single-item delete, just above the tab bar: message plus an Undo text button on a system material. No shadow.",
+      "description": "Shown for 5s (30s with VoiceOver or Switch Control) after a single-item delete, just above the tab bar: message plus an Undo text button on a system material. No shadow.",
       "html": "<div class=\"ds-undo\"><span>Deleted \"Milk\"</span><button>Undo</button></div>",
-      "css": ".ds-undo{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 16px;margin:0 16px;border-radius:12px;background:rgba(242,242,247,.85);backdrop-filter:blur(20px);font:400 15px -apple-system,system-ui}.ds-undo button{background:none;border:0;color:#45A86D;font:600 15px -apple-system,system-ui}"
+      "css": ".ds-undo{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 16px;margin:0 16px;border-radius:12px;background:rgba(242,242,247,.85);backdrop-filter:blur(20px);font:400 15px -apple-system,system-ui}.ds-undo button{background:none;border:0;color:#2E7A4C;font:600 15px -apple-system,system-ui}"
     },
     {
       "name": "Scrolling Bottom Bar",
@@ -343,7 +344,7 @@
       "refersTo": "scrolling-bottom-bar",
       "description": "Five tabs visible in a system-material bar, swipeable and snapping to whole tabs, with tint chevrons at either end when more tabs lie that way. Selected tab is tint, others secondary.",
       "html": "<nav class=\"ds-bar\"><span class=\"ds-tab ds-tab-on\">Chores</span><span class=\"ds-tab\">Shopping</span><span class=\"ds-tab\">Meals</span><span class=\"ds-tab\">Garden</span><span class=\"ds-tab\">Trips</span><span class=\"ds-chev\">&#x203A;</span></nav>",
-      "css": ".ds-bar{display:flex;align-items:center;height:50px;padding-left:28px;background:rgba(249,249,249,.94);border-top:1px solid rgba(60,60,67,.29);font:400 11px -apple-system,system-ui}.ds-tab{flex:1;text-align:center;color:rgba(60,60,67,.6)}.ds-tab-on{color:#45A86D}.ds-chev{width:28px;text-align:center;color:#45A86D;font-size:20px;font-weight:600}"
+      "css": ".ds-bar{display:flex;align-items:center;height:50px;padding-left:28px;background:rgba(249,249,249,.94);border-top:1px solid rgba(60,60,67,.29);font:400 11px -apple-system,system-ui}.ds-tab{flex:1;text-align:center;color:rgba(60,60,67,.6)}.ds-tab-on{color:#2E7A4C}.ds-chev{width:28px;text-align:center;color:#2E7A4C;font-size:20px;font-weight:600}"
     },
     {
       "name": "Photo Strip",
@@ -351,7 +352,7 @@
       "refersTo": "icon-tile",
       "description": "72 pt square thumbnails, 8 pt corners, then an add tile: tint plus on a 12% accent wash. Tap opens a full-screen pager.",
       "html": "<div class=\"ds-photos\" role=\"group\" aria-label=\"Photos\"><button class=\"ds-photo\" aria-label=\"Photo 1 of 1\"></button><button class=\"ds-photo-add\" aria-label=\"Add photo\">+</button></div>",
-      "css": ".ds-photos{display:flex;gap:8px;padding:4px 0}.ds-photo{width:72px;height:72px;border-radius:8px;border:0;background:linear-gradient(135deg,#7FB77E,#3E7D4F);cursor:pointer}.ds-photo-add{width:72px;height:72px;border-radius:8px;border:0;background:rgba(69,168,109,.12);color:#45A86D;font:400 22px -apple-system, system-ui, sans-serif;cursor:pointer}.ds-photo:focus-visible,.ds-photo-add:focus-visible{outline:2px solid #45A86D;outline-offset:2px}"
+      "css": ".ds-photos{display:flex;gap:8px;padding:4px 0}.ds-photo{width:72px;height:72px;border-radius:8px;border:0;background:linear-gradient(135deg,#7FB77E,#3E7D4F);cursor:pointer}.ds-photo-add{width:72px;height:72px;border-radius:8px;border:0;background:rgba(46,122,76,.12);color:#2E7A4C;font:400 22px -apple-system, system-ui, sans-serif;cursor:pointer}.ds-photo:focus-visible,.ds-photo-add:focus-visible{outline:2px solid #2E7A4C;outline-offset:2px}"
     },
     {
       "name": "Sync Banner",
@@ -384,7 +385,7 @@
       {
         "name": "The Twelve Percent Rule",
         "section": "colors",
-        "body": "A colored background is the color at 12% opacity (0.1–0.15 for emphasis panels), with the full-strength color on the glyph or text above it. Never a solid colored chip with white text, except a selected icon tile."
+        "body": "A colored background is the color at 12% opacity (0.1–0.15 for emphasis panels), with the color on the glyph or text above it, shaded to 4.5:1 by .readableText / .tagPill. Never a solid colored chip with white text, except a selected icon tile."
       },
       {
         "name": "The Red Means Late Rule",
@@ -405,20 +406,27 @@
         "name": "The Platform Depth Rule",
         "section": "elevation",
         "body": "If something needs to feel raised, present it as a sheet or put it in its own list section, never add a shadow."
+      },
+      {
+        "name": "The Accessible Control Rule",
+        "section": "accessibility",
+        "body": "WCAG 2.1 AA in light and dark. Every tappable thing is a Button (never .onTapGesture) with a name and, in pickers, the .isSelected trait; every TextEditor and hidden-label Picker has a real accessibility name; colored text on a wash is 4.5:1 via .readableText; timed UI waits 30s under VoiceOver/Switch Control."
       }
     ],
     "dos": [
       "**Do** use stock SwiftUI containers (`List`, `Form`, `NavigationStack`, `.sheet`, `ContentUnavailableView`) before building anything custom.",
       "**Do** give every person-related element its member color via `appSettings.memberColor(at:)`, and Everyone purple.",
-      "**Do** tint backgrounds at 12% with the full color on the glyph (The Twelve Percent Rule).",
+      "**Do** tint backgrounds at 12% with the color on the glyph, made readable with `.readableText` / `.tagPill` (The Twelve Percent Rule).",
       "**Do** keep tap targets at 44×44 pt, add a haptic on toggles, and give rows a VoiceOver summary with `.accessibilityLabel`.",
-      "**Do** check Light and Dark appearance; the user can force either in Settings."
+      "**Do** check Light and Dark appearance; the user can force either in Settings.",
+      "**Do** follow the Accessibility section: Buttons not tap gestures, named inputs and pickers, 4.5:1 text."
     ],
     "donts": [
       "**Don't** use fixed point sizes for text (`.caption2`, not `.system(size: 11)`).",
       "**Don't** use raw hex for system roles; only user-chosen category colors are hex.",
       "**Don't** add shadows, gradients, or custom navigation chrome.",
-      "**Don't** use red for anything except overdue and destructive states."
+      "**Don't** use red for anything except overdue and destructive states.",
+      "**Don't** put full-strength colored text straight on its own wash, or use `.onTapGesture` for anything a person taps."
     ]
   }
 }

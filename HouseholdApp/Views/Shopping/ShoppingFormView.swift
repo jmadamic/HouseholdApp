@@ -144,7 +144,7 @@ struct ShoppingFormView: View {
                 PhotoSection(draft: photos, footer: "Handy for the exact brand or size.")
 
                 Section("Notes (optional)") {
-                    TextEditor(text: $notes).frame(minHeight: 60)
+                    TextEditor(text: $notes).frame(minHeight: 60).accessibilityLabel("Notes")
                 }
             }
             .navigationTitle(item == nil || isPrefilledDraft ? "New Item" : "Edit Item")

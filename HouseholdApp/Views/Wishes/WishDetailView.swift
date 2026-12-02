@@ -74,7 +74,7 @@ struct WishDetailView: View {
                     TextField("Add a requirement", text: $newCriterion)
                         .onSubmit(addCriterion)
                         .submitLabel(.done)
-                    Picker("", selection: $newCriterionMustHave) {
+                    Picker("Requirement type", selection: $newCriterionMustHave) {
                         Text("Must").tag(true)
                         Text("Nice").tag(false)
                     }
@@ -329,6 +329,8 @@ struct WishNoteEditor: View {
                 Section("Note") {
                     TextEditor(text: $text)
                         .frame(minHeight: 120)
+                        .accessibilityLabel("Note")
+                        .accessibilityHint("What did you find?")
                         .overlay(alignment: .topLeading) {
                             if text.isEmpty {
                                 Text("What did you find?")
