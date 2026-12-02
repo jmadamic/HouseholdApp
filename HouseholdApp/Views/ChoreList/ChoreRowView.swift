@@ -25,17 +25,19 @@ struct ChoreRowView: View {
                     .font(.body)
                     .strikethrough(chore.isCompleted, color: .secondary)
                     .foregroundStyle(chore.isCompleted ? .secondary : .primary)
-                HStack(spacing: 6) {
+                TagRow {
                     if let cat = category { categoryBadge(for: cat) }
                     if chore.isGardening == true { gardeningBadge }
                     if chore.repeatIntervalEnum != .none { repeatBadge }
                 }
             }
-            Spacer()
+            Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 4) {
                 if let label = chore.dueDateLabel {
                     Text(label).font(.caption)
                         .foregroundStyle(chore.isOverdue ? .red : .secondary)
+                        .lineLimit(1)
+                        .fixedSize()
                 }
                 AssigneeBadges(indices: chore.assignedToMembers)
             }
@@ -88,11 +90,8 @@ struct ChoreRowView: View {
 
     private func categoryBadge(for cat: CategoryDoc) -> some View {
         let color = Color(hex: cat.colorHex) ?? .gray
-        return AppIconLabel(title: cat.nameSafe, icon: cat.iconNameSafe, color: color)
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(color)
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(color.opacity(0.12), in: Capsule())
+        return AppIconLabel(title: cat.nameSafe, icon: cat.iconNameSafe, color: color, iconFont: .caption2)
+            .tagPill(color)
     }
 
     private var gardeningBadge: some View {
@@ -104,6 +103,8 @@ struct ChoreRowView: View {
 
     private var repeatBadge: some View {
         Label(chore.repeatLabel, systemImage: "repeat")
+            .labelStyle(.tag)
             .font(.caption2).foregroundStyle(.secondary)
+            .lineLimit(1)
     }
 }

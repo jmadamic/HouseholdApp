@@ -180,7 +180,8 @@ Three corner sizes and two pure geometric shapes: 8 pt for small icon tiles in p
 The signature interaction. An SF Symbol `circle` in secondary color that becomes `checkmark.circle.fill` in green when done, at Title 2 inside a 44×44 pt hit area. Toggling plays a haptic; the completed row drops to 60% opacity with a struck-through title.
 
 ### Badges (chips)
-- **Style:** Caption 2 Medium text in the badge's color, on a 12% wash of the same color, capsule shape, 2×6 pt padding. Often led by a small SF Symbol.
+- **Style:** Caption 2 Medium text in the badge's color, on a 12% wash of the same color, capsule shape, 2×6 pt padding. Often led by a small SF Symbol at Caption 2 size, 3 pt from the text. Build them with `.tagPill(color)` (Utilities/IconView.swift), which sets all of that.
+- **Always one line:** a badge never wraps inside itself. A row's badges sit in a `TagRow`, which moves a whole badge to the next line when the row runs out of room (an HStack squeezed them until "Basement" split over two lines). A badge wider than the whole row truncates with "…". Plain caption metadata in the same row ("Every 2 Weeks", "3 ingredients") is `lineLimit(1)` too, and the trailing date/store column is fixed-size so it never wraps.
 - **Variants:** category, garden "Growing" hint, trip, meal link. Tappable link badges route to the other tab.
 
 ### Assignee Avatars

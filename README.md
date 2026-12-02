@@ -9,7 +9,7 @@ Data lives in **Cloud Firestore** and syncs in real time between everyone in the
 
 | Feature | Details |
 |---|---|
-| **Categories** | Group chores into colour-coded, icon-tagged buckets (Kitchen, Bathroom, Outdoor, etc.) |
+| **Categories** | Group chores into colour-coded, icon-tagged buckets (Kitchen, Bathroom, Outdoor, etc.). Tags on every list row stay on one line; when a row is full a whole tag moves to the next line |
 | **Assignments** | Multi-select any combination of household members per chore, item, or meal — "Select All" sets to Everyone |
 | **Due dates** | Pick a specific date (optionally with a time), any week, any month, or no due date — supports future weeks and months |
 | **Repeating chores** | Daily, weekly, bi-weekly, monthly, or yearly — chore resets automatically after completion |
@@ -100,7 +100,7 @@ HouseholdApp/
     │   ├── SpeechCapture.swift         ← On-device speech-to-text (SFSpeechRecognizer)
     │   ├── VoiceIntentParser.swift     ← Turns a transcript into a draft chore / shopping item
     │   ├── Color+Hex.swift             ← Color ↔ "#RRGGBB" hex string conversion
-    │   ├── IconView.swift              ← Shared icon + label components, assignee avatars, person filter menu
+    │   ├── IconView.swift              ← Shared icon + label components, row tags (`tagPill`, `TagRow`), assignee avatars, person filter menu
     │   ├── PhotoViews.swift            ← Photo section for forms, thumbnails, full-screen viewer, camera, row badge
     │   └── NotificationManager.swift   ← Local reminders for every dated thing, rebuilt in one pass (UNUserNotificationCenter)
     │

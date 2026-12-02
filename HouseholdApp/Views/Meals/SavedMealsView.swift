@@ -80,15 +80,12 @@ struct SavedMealsView: View {
                 .background(.blue.opacity(0.1), in: Circle())
             VStack(alignment: .leading, spacing: 4) {
                 Text(saved.name).font(.body)
-                HStack(spacing: 6) {
+                TagRow {
                     Text(saved.mealTypeEnum.label)
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(.blue)
-                        .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(.blue.opacity(0.12), in: Capsule())
+                        .tagPill(.blue)
                     if !saved.ingredientNames.isEmpty {
                         Text("\(saved.ingredientNames.count) ingredient\(saved.ingredientNames.count == 1 ? "" : "s")")
-                            .font(.caption2).foregroundStyle(.secondary)
+                            .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                     }
                     if saved.recipeURL?.isEmpty == false || saved.instructions?.isEmpty == false {
                         Image(systemName: "text.book.closed.fill")

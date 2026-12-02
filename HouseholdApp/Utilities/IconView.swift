@@ -134,12 +134,14 @@ struct AppIconLabel: View {
     let title: String
     let icon: String
     var color: Color = .primary
+    /// Icon size; row tags pass `.caption2` to match their text.
+    var iconFont: Font = .body
 
     var body: some View {
         Label {
             Text(title)
         } icon: {
-            AppIcon(name: icon, color: color)
+            AppIcon(name: icon, color: color, font: iconFont)
         }
     }
 }
@@ -249,5 +251,90 @@ struct IconPickerSection: View {
             let expected: IconTab = new.isEmojiIcon ? .emoji : .symbols
             if tab != expected { tab = expected }
         }
+    }
+}
+
+// ── Row tags ──────────────────────────────────────────────────────────────────
+
+extension View {
+    /// The tinted capsule used for tags on list rows (category, type, status…).
+    /// Always one line: a tag never breaks between words.
+    func tagPill(_ color: Color) -> some View {
+        self
+            .labelStyle(.tag)
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(color.opacity(0.12), in: Capsule())
+    }
+}
+
+/// Icon and text tight together. Inside a List the default Label style pads
+/// the icon to a fixed column width, leaving a wide gap inside small tags.
+struct TagLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
+extension LabelStyle where Self == TagLabelStyle {
+    static var tag: TagLabelStyle { TagLabelStyle() }
+}
+
+/// Lays row tags out left to right, moving a whole tag to the next line when
+/// the row runs out of room instead of squeezing tags until their text wraps
+/// (an HStack splits "Basement" over two lines on a narrow row). A tag wider
+/// than the whole row is truncated with "…".
+struct TagRow: Layout {
+    var spacing: CGFloat = 6
+    var lineSpacing: CGFloat = 4
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(subviews, maxWidth: proposal.width ?? .infinity)
+        let width = rows.map { $0.width }.max() ?? 0
+        let height = rows.reduce(0) { $0 + $1.height } + lineSpacing * CGFloat(max(rows.count - 1, 0))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(subviews, maxWidth: bounds.width) {
+            var x = bounds.minX
+            for item in row.items {
+                subviews[item.index].place(
+                    at: CGPoint(x: x, y: y + (row.height - item.size.height) / 2),
+                    proposal: ProposedViewSize(item.size))
+                x += item.size.width + spacing
+            }
+            y += row.height + lineSpacing
+        }
+    }
+
+    private struct Row { var items: [(index: Int, size: CGSize)] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
+
+    private func arrange(_ subviews: Subviews, maxWidth: CGFloat) -> [Row] {
+        var rows: [Row] = []
+        var current = Row()
+        for index in subviews.indices {
+            var size = subviews[index].sizeThatFits(.unspecified)
+            if size.width > maxWidth {
+                size = subviews[index].sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+            }
+            if size.width == 0 && size.height == 0 { continue }   // empty conditional content
+            let needed = current.items.isEmpty ? size.width : current.width + spacing + size.width
+            if !current.items.isEmpty && needed > maxWidth {
+                rows.append(current)
+                current = Row()
+            }
+            current.width = current.items.isEmpty ? size.width : current.width + spacing + size.width
+            current.height = max(current.height, size.height)
+            current.items.append((index, size))
+        }
+        if !current.items.isEmpty { rows.append(current) }
+        return rows
     }
 }
