@@ -68,7 +68,7 @@ enum NotifCategory: String, CaseIterable, Identifiable {
         case .chores:   return "Chores with a set time remind at that time. Week and month chores remind once, at the start of their week or month."
         case .shopping: return "For items with a need-by date. Items with a set time remind at that time."
         case .garden:   return "For each expected harvest."
-        case .trips:    return "Includes how many items are still left to pack."
+        case .trips:    return "Includes how many items are still left to pack. A trip can have its own reminders: edit the trip and choose Custom."
         case .meals:    return "Includes how many ingredients you still need."
         }
     }

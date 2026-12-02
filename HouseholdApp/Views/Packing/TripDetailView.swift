@@ -21,6 +21,7 @@ struct TripDetailView: View {
     @State private var newItemSection = "Clothing"
     @State private var showingAddSection = false
     @State private var newSectionName    = ""
+    @State private var showingEditTrip   = false
 
     private var householdId: String { householdCtrl.household?.id ?? "" }
 
@@ -137,6 +138,16 @@ struct TripDetailView: View {
         .listSectionSpacing(.compact)
         .navigationTitle(trip.nameSafe)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // Name, dates and reminders. Also on the Trips list's leading swipe.
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Edit") { showingEditTrip = true }
+            }
+        }
+        .sheet(isPresented: $showingEditTrip) {
+            // The latest copy, so reopening shows what was just saved.
+            TripFormView(trip: tripStore.trips.first { $0.id == trip.id } ?? trip)
+        }
         .alert("New Section", isPresented: $showingAddSection) {
             TextField("Section name", text: $newSectionName)
             Button("Add") {

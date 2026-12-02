@@ -14,6 +14,9 @@ struct TripDoc: Codable, Identifiable {
     /// Archived trips keep their packing list but leave the main list, the
     /// trip pickers, and auto-cleanup. Optional + defaulted for backward compat.
     var isArchived: Bool? = nil
+    /// This trip's own reminders, shared by every phone. nil = each phone's
+    /// default (Settings → Notifications → Trips). Optional for older builds.
+    var reminders: TripReminders? = nil
 
     var archived: Bool { isArchived == true }
     var nameSafe: String { name }
@@ -50,5 +53,43 @@ struct TripDoc: Codable, Identifiable {
             return "ongoing"
         }
         return nil   // past
+    }
+}
+
+/// Custom reminders for one trip.
+struct TripReminders: Codable, Equatable {
+    /// Days before the start to remind (0 = on the day). Empty = no reminders
+    /// for this trip.
+    var daysBefore: [Int] = [0, 1]
+    /// Time of day in minutes after midnight; nil = the phone's reminder time.
+    var minutes: Int? = nil
+
+    /// The choices offered in the trip form.
+    static let options = [0, 1, 2, 3, 7, 14, 30]
+
+    static func label(_ days: Int) -> String {
+        switch days {
+        case 0:  return "On the day it starts"
+        case 1:  return "1 day before"
+        case 7:  return "1 week before"
+        case 14: return "2 weeks before"
+        default: return "\(days) days before"
+        }
+    }
+
+    static func shortLabel(_ days: Int) -> String {
+        switch days {
+        case 0:  return "day of"
+        case 7:  return "1 wk"
+        case 14: return "2 wk"
+        default: return "\(days) d"
+        }
+    }
+
+    /// "2 wk, 1 d, day of" for the trip row; nil when there are none.
+    var summary: String? {
+        let days = Array(Set(daysBefore)).sorted(by: >)
+        guard !days.isEmpty else { return nil }
+        return days.map(Self.shortLabel).joined(separator: ", ")
     }
 }

@@ -159,8 +159,20 @@ final class NotificationManager {
                 let packed = items.isEmpty ? ""
                     : left == 0 ? " · All packed"
                     : " · \(left) \(left == 1 ? "item" : "items") left to pack"
-                entries += dated(.trips, id: trip.id, title: trip.nameSafe, date: trip.startDate,
-                                 timed: false, prefs) { "Starts \(Self.when($0))\(packed)" }
+                let body: (Int) -> String = { "Starts \(Self.when($0))\(packed)" }
+                if let custom = trip.reminders {
+                    // The trip's own schedule replaces this phone's default.
+                    let base = "\(idPrefix)trips-\(trip.id)"
+                    for days in Set(custom.daysBefore) {
+                        guard let fire = fireDate(trip.startDate, daysBefore: days, timed: false,
+                                                  prefs, minutes: custom.minutes) else { continue }
+                        entries.append(Entry(id: "\(base)-d\(days)", date: fire, title: trip.nameSafe,
+                                             body: body(days), category: .trips))
+                    }
+                } else {
+                    entries += dated(.trips, id: trip.id, title: trip.nameSafe, date: trip.startDate,
+                                     timed: false, prefs, body: body)
+                }
             }
         }
         if prefs.isOn(.meals) {
@@ -235,13 +247,15 @@ final class NotificationManager {
         return out
     }
 
-    /// Timed things remind at their own time; the rest at the chosen reminder time.
-    private func fireDate(_ date: Date, daysBefore: Int, timed: Bool, _ prefs: NotifPrefs) -> Date? {
+    /// Timed things remind at their own time; the rest at `minutes` if given
+    /// (a trip's own reminder time), else the phone's reminder time.
+    private func fireDate(_ date: Date, daysBefore: Int, timed: Bool, _ prefs: NotifPrefs,
+                          minutes: Int? = nil) -> Date? {
         let cal = Calendar.current
         guard let day = cal.date(byAdding: .day, value: -daysBefore, to: date) else { return nil }
         if timed { return day }
-        return cal.date(bySettingHour: prefs.timeMinutes / 60, minute: prefs.timeMinutes % 60,
-                        second: 0, of: day)
+        let m = minutes ?? prefs.timeMinutes
+        return cal.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: day)
     }
 
     private static func when(_ days: Int) -> String {
@@ -249,6 +263,7 @@ final class NotificationManager {
         case 0:  return "today"
         case 1:  return "tomorrow"
         case 7:  return "in a week"
+        case 14: return "in 2 weeks"
         default: return "in \(days) days"
         }
     }
