@@ -282,6 +282,14 @@
       "css": ".ds-badge{font:500 11px/1.3 -apple-system, system-ui, 'SF Pro Text', sans-serif;color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);padding:2px 6px;border-radius:999px;display:inline-block}"
     },
     {
+      "name": "Row Tags",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "A row's tags (category, type, status, repeat) in a TagRow: each tag stays on one line, and a whole tag moves to the next line when the row is full. Built with .tagPill(color); icon at Caption 2, 3 pt from the text.",
+      "html": "<div class=\"ds-tags\"><span class=\"ds-tag\" style=\"--c:#007AFF\">&#9733; Basement</span><span class=\"ds-tagmeta\">&#8635; Every 2 Weeks</span></div>",
+      "css": ".ds-tags{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-family:-apple-system, system-ui, 'SF Pro Text', sans-serif}.ds-tag{font:500 11px/1.3 -apple-system, system-ui, 'SF Pro Text', sans-serif;color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);padding:2px 6px;border-radius:999px;white-space:nowrap}.ds-tagmeta{font-size:11px;color:rgba(60,60,67,.6);white-space:nowrap}"
+    },
+    {
       "name": "Chore Row",
       "kind": "card",
       "refersTo": "check-button",

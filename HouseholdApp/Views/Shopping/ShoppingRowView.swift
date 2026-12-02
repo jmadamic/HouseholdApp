@@ -46,26 +46,22 @@ struct ShoppingRowView: View {
                         .foregroundStyle(item.isPurchased ? .secondary : .primary)
                     if let qty = item.quantitySafe {
                         // Same tinted capsule as the other row badges.
-                        Text(qty).font(.caption2.weight(.semibold)).foregroundStyle(.blue)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(.blue.opacity(0.12), in: Capsule())
+                        Text(qty).fontWeight(.semibold)
+                            .tagPill(.blue)
+                            .fixedSize()
                     }
                     PhotoBadge(ids: item.photoIds)
                 }
-                HStack(spacing: 6) {
+                TagRow {
                     if let t = item.itemType, !t.isEmpty {
-                        AppIconLabel(title: t, icon: appSettings.iconForItemType(t))
-                            .font(.caption2.weight(.medium)).foregroundStyle(.secondary)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(Color.secondary.opacity(0.12), in: Capsule())
+                        AppIconLabel(title: t, icon: appSettings.iconForItemType(t),
+                                     color: .secondary, iconFont: .caption2)
+                            .tagPill(.secondary)
                     }
                     if !item.isPurchased, let plant = gardenStore.readySoonPlant(matching: item.name) {
                         // Growing in the garden — maybe hold off buying it.
                         Label("Growing — \(plant.readyLabel)", systemImage: "leaf.fill")
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(.green)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(.green.opacity(0.12), in: Capsule())
+                            .tagPill(.green)
                             .accessibilityLabel("\(plant.nameSafe) is growing in your garden, \(plant.readyLabel)")
                     }
                     if let mealId = item.mealId, let mealName = item.mealName {
@@ -74,10 +70,7 @@ struct ShoppingRowView: View {
                             router.openMeal(mealId)
                         } label: {
                             Label(mealName, systemImage: "fork.knife")
-                                .font(.caption2.weight(.medium))
-                                .foregroundStyle(.orange)
-                                .padding(.horizontal, 6).padding(.vertical, 2)
-                                .background(.orange.opacity(0.12), in: Capsule())
+                                .tagPill(.orange)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Open meal \(mealName)")
@@ -85,16 +78,18 @@ struct ShoppingRowView: View {
                 }
             }
 
-            Spacer()
+            Spacer(minLength: 8)
 
             VStack(alignment: .trailing, spacing: 4) {
                 if let needBy = item.needByLabel, !item.isPurchased {
                     Label(needBy, systemImage: item.isNeedByOverdue ? "exclamationmark.circle.fill" : "clock")
                         .font(.caption2.weight(.medium))
                         .foregroundStyle(item.isNeedByOverdue ? .red : .secondary)
+                        .lineLimit(1).fixedSize()
                 }
                 if let store = item.store, !store.isEmpty {
                     Text(store).font(.caption).foregroundStyle(.secondary)
+                        .lineLimit(1).fixedSize()
                 }
                 AssigneeBadges(indices: item.assignedToMembers)
             }

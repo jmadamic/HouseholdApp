@@ -123,21 +123,17 @@ struct WishListView: View {
                         .foregroundStyle(done ? .secondary : .primary)
                     PhotoBadge(ids: wish.photoIds)
                 }
-                HStack(spacing: 6) {
+                TagRow {
                     if !done {
                         Text(wish.statusEnum.label)
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(wish.statusEnum == .decided ? .blue : .purple)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background((wish.statusEnum == .decided ? Color.blue : Color.purple).opacity(0.12),
-                                        in: Capsule())
+                            .tagPill(wish.statusEnum == .decided ? .blue : .purple)
                     }
                     let summary = wish.summaryLabel
                     if !summary.isEmpty {
-                        Text(summary).font(.caption2).foregroundStyle(.secondary)
+                        Text(summary).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                     }
                     if let budget = wish.budget, !budget.isEmpty {
-                        Text(budget).font(.caption2).foregroundStyle(.secondary)
+                        Text(budget).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
             }

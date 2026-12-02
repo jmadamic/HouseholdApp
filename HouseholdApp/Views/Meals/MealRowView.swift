@@ -21,7 +21,7 @@ struct MealRowView: View {
                         .foregroundStyle(meal.isPast ? .secondary : .primary)
                     PhotoBadge(ids: meal.photoIds)
                 }
-                HStack(spacing: 6) {
+                TagRow {
                     mealTypeBadge
                     if !meal.ingredients.isEmpty { ingredientsBadge }
                     if meal.recipeURL?.isEmpty == false || meal.instructions?.isEmpty == false {
@@ -50,10 +50,7 @@ struct MealRowView: View {
 
     private var mealTypeBadge: some View {
         Text(meal.mealTypeEnum.label)
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(.blue)
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(.blue.opacity(0.12), in: Capsule())
+            .tagPill(.blue)
     }
 
     /// Ingredient readiness: green "Ready" or orange "2 needed".
@@ -67,10 +64,7 @@ struct MealRowView: View {
                 missing == 0 ? "Ready" : "\(missing) needed",
                 systemImage: missing == 0 ? "checkmark.circle" : "cart.badge.plus"
             )
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(color)
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(color.opacity(0.12), in: Capsule())
+            .tagPill(color)
         }
     }
 

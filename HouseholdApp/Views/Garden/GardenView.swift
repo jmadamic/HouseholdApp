@@ -183,14 +183,14 @@ struct GardenView: View {
                         .foregroundStyle(done ? .secondary : .primary)
                     PhotoBadge(ids: plant.photoIds)
                 }
-                HStack(spacing: 6) {
+                TagRow {
                     readyBadge(plant)
                     if remaining > 1 && !done {
                         Text("+\(remaining - 1) more harvest\(remaining - 1 == 1 ? "" : "s")")
-                            .font(.caption2).foregroundStyle(.secondary)
+                            .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                     }
                     if let qty = plant.quantity, !qty.isEmpty {
-                        Text(qty).font(.caption2).foregroundStyle(.secondary)
+                        Text(qty).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
             }
@@ -206,9 +206,6 @@ struct GardenView: View {
         let ready = (plant.nextHarvest?.daysUntilReady ?? 1) <= 0
         let color: Color = done ? .brown : (ready ? .green : .orange)
         return Text(plant.readyLabel)
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(color)
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(color.opacity(0.12), in: Capsule())
+            .tagPill(color)
     }
 }

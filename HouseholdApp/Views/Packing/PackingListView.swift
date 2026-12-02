@@ -112,14 +112,10 @@ struct PackingListView: View {
                 .frame(width: 32)
             VStack(alignment: .leading, spacing: 4) {
                 Text(trip.nameSafe).font(.body)
-                HStack(spacing: 6) {
-                    Text(trip.dateRangeLabel).font(.caption).foregroundStyle(.secondary)
+                TagRow {
+                    Text(trip.dateRangeLabel).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     if let countdown = trip.countdownLabel {
-                        Text(countdown)
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(.blue)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(.blue.opacity(0.12), in: Capsule())
+                        Text(countdown).tagPill(.blue)
                     }
                 }
             }
