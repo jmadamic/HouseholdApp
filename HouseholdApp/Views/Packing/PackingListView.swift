@@ -101,6 +101,13 @@ struct PackingListView: View {
         }
     }
 
+    /// The trip's own reminders for VoiceOver; empty when it uses the default.
+    private func reminderSummary(_ trip: TripDoc) -> String {
+        guard let r = trip.reminders else { return "" }
+        guard !r.daysBefore.isEmpty else { return ", no reminders" }
+        return ", reminders " + r.daysBefore.sorted(by: >).map(TripReminders.label).joined(separator: ", ")
+    }
+
     private func tripRow(_ trip: TripDoc) -> some View {
         let items  = packingStore.items(forTrip: trip.id)
         let packed = items.filter(\.isPacked).count
@@ -117,6 +124,16 @@ struct PackingListView: View {
                     if let countdown = trip.countdownLabel {
                         Text(countdown).tagPill(.blue)
                     }
+                    if let reminders = trip.reminders {
+                        // Only trips with their own reminders; the rest follow the default.
+                        Label(reminders.summary ?? "No reminders",
+                              systemImage: reminders.summary == nil ? "bell.slash" : "bell")
+                            .labelStyle(.tag)
+                            .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                            .accessibilityLabel(reminders.summary == nil ? "No reminders"
+                                : "Reminders: " + reminders.daysBefore.sorted(by: >)
+                                    .map(TripReminders.label).joined(separator: ", "))
+                    }
                 }
             }
             Spacer()
@@ -127,6 +144,6 @@ struct PackingListView: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(trip.nameSafe), \(trip.dateRangeLabel), \(packed) of \(items.count) items packed")
+        .accessibilityLabel("\(trip.nameSafe), \(trip.dateRangeLabel), \(packed) of \(items.count) items packed\(reminderSummary(trip))")
     }
 }
