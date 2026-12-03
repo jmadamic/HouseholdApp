@@ -22,6 +22,91 @@ service cloud.firestore {
                get(/databases/$(database)/documents/households/$(householdId)).data.memberIds;
     }
 
+    // ── Size limits ────────────────────────────────────────────────────────
+    // Caps on text length, list length and field count, so a signed-in
+    // script can't fill documents with junk (each can be up to 1 MiB) and use
+    // up the free plan's storage. Deliberately not a field whitelist: an
+    // unknown field (an older build's, or a new one) must not make a phone's
+    // save fail, because a refused write is silently rolled back on the phone.
+    // Generous on purpose; real data is far below. Keep LIMITS in
+    // scripts/test-firestore-rules.py in step (--scan-existing checks live
+    // data against them before a deploy).
+    function txt(d, f, n) {
+      return !(f in d) || d[f] == null || (d[f] is string && d[f].size() <= n);
+    }
+    function arr(d, f, n) {
+      return !(f in d) || d[f] == null || (d[f] is list && d[f].size() <= n);
+    }
+    function obj(d, f, n) {
+      return !(f in d) || d[f] == null || (d[f] is map && d[f].keys().size() <= n);
+    }
+    function base(d) {
+      return d.keys().size() <= 40 && txt(d, 'id', 200);
+    }
+    function people(d) {
+      return arr(d, 'assignedToMembers', 50) && arr(d, 'photoIds', 10);
+    }
+    function validChore(d) {
+      return base(d) && people(d) && txt(d, 'title', 500) && txt(d, 'notes', 20000) &&
+             arr(d, 'completedByMembers', 50) && txt(d, 'categoryId', 200) && txt(d, 'tripId', 200);
+    }
+    function validCategory(d) {
+      return base(d) && txt(d, 'name', 200) && txt(d, 'colorHex', 20) && txt(d, 'iconName', 100);
+    }
+    function validCompletion(d) {
+      return base(d) && txt(d, 'choreId', 200);
+    }
+    function validShoppingItem(d) {
+      return base(d) && people(d) && txt(d, 'name', 500) && txt(d, 'quantity', 200) &&
+             txt(d, 'store', 200) && txt(d, 'itemType', 200) && txt(d, 'notes', 20000) &&
+             txt(d, 'mealId', 200) && txt(d, 'mealName', 500);
+    }
+    function validMeal(d) {
+      return base(d) && people(d) && txt(d, 'name', 500) && txt(d, 'mealType', 50) &&
+             txt(d, 'notes', 20000) && txt(d, 'recipeURL', 2000) && txt(d, 'instructions', 50000) &&
+             arr(d, 'ingredients', 300) && txt(d, 'tripId', 200);
+    }
+    function validSavedMeal(d) {
+      return base(d) && txt(d, 'name', 500) && txt(d, 'mealType', 50) &&
+             arr(d, 'ingredientNames', 300) && txt(d, 'recipeURL', 2000) &&
+             txt(d, 'instructions', 50000) && txt(d, 'notes', 20000);
+    }
+    function validTrip(d) {
+      return base(d) && txt(d, 'name', 500) && txt(d, 'notes', 20000) && obj(d, 'reminders', 10);
+    }
+    function validPackingItem(d) {
+      return base(d) && txt(d, 'name', 500) && txt(d, 'section', 200) &&
+             txt(d, 'tripId', 200) && txt(d, 'mealId', 200);
+    }
+    function validPlant(d) {
+      return base(d) && people(d) && txt(d, 'name', 500) && txt(d, 'quantity', 200) &&
+             txt(d, 'notes', 20000) && arr(d, 'harvests', 100);
+    }
+    function validWish(d) {
+      return base(d) && people(d) && txt(d, 'name', 500) && txt(d, 'status', 50) &&
+             txt(d, 'budget', 200) && arr(d, 'notes', 500) && arr(d, 'criteria', 200) &&
+             arr(d, 'links', 100);
+    }
+    function validHousehold(d) {
+      return d.keys().size() <= 20 && txt(d, 'name', 100) && arr(d, 'memberIds', 20) &&
+             arr(d, 'memberNames', 20) && obj(d, 'accounts', 25) && obj(d, 'joinCodes', 200);
+    }
+
+    // ── Households per account ─────────────────────────────────────────────
+    // /accountUsage/{uid} = { households }: how many households this account
+    // has ever created. Creating a household must raise it by one in the same
+    // batch, and it can't pass 10, go down or be deleted, so one account
+    // can't script thousands of households. (New anonymous accounts are
+    // limited separately: App Check, and Auth's sign-ups-per-IP quota.) It
+    // holds nothing but the count; once the Auth account is deleted the uid
+    // links to no one.
+    function usageDoc(uid) {
+      return /databases/$(database)/documents/accountUsage/$(uid);
+    }
+    function householdsBefore(uid) {
+      return exists(usageDoc(uid)) ? get(usageDoc(uid)).data.households : 0;
+    }
+
     // ── households/{id} ────────────────────────────────────────────────────
     match /households/{householdId} {
       allow read: if request.auth != null &&
@@ -32,7 +117,10 @@ service cloud.firestore {
       allow create: if request.auth != null &&
                        request.resource.data.ownerId == request.auth.uid &&
                        request.resource.data.memberIds.size() == 1 &&
-                       request.resource.data.memberIds[0] == request.auth.uid;
+                       request.resource.data.memberIds[0] == request.auth.uid &&
+                       validHousehold(request.resource.data) &&
+                       getAfter(usageDoc(request.auth.uid)).data.households ==
+                         householdsBefore(request.auth.uid) + 1;
 
       // Updates, two paths:
       //  1. A member may update, but can't change the owner, and the only
@@ -45,7 +133,7 @@ service cloud.firestore {
       //     changed. It is keyed by uid (and a joiner may only touch their
       //     own key) because a single shared field would still hold the last
       //     joiner's code, letting the next account join without one.
-      allow update: if request.auth != null && (
+      allow update: if request.auth != null && validHousehold(request.resource.data) && (
                        (request.auth.uid in resource.data.memberIds &&
                         request.resource.data.ownerId == resource.data.ownerId &&
                         (request.resource.data.memberIds == resource.data.memberIds ||
@@ -68,36 +156,47 @@ service cloud.firestore {
                         resource.data.memberIds[0] == request.auth.uid)
                     );
 
-      // Subcollections: chores, categories, completions, shoppingItems
+      // Subcollections: members only, and new or changed documents must be
+      // within the size limits above. Deletes skip the size check.
       match /chores/{choreId} {
-        allow read, write: if isMember(householdId);
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && validChore(request.resource.data);
       }
       match /categories/{categoryId} {
-        allow read, write: if isMember(householdId);
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && validCategory(request.resource.data);
       }
       match /completions/{logId} {
-        allow read, write: if isMember(householdId);
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && validCompletion(request.resource.data);
       }
       match /shoppingItems/{itemId} {
-        allow read, write: if isMember(householdId);
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && validShoppingItem(request.resource.data);
       }
       match /meals/{mealId} {
-        allow read, write: if isMember(householdId);
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && validMeal(request.resource.data);
       }
       match /savedMeals/{savedMealId} {
-        allow read, write: if isMember(householdId);
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && validSavedMeal(request.resource.data);
       }
       match /trips/{tripId} {
-        allow read, write: if isMember(householdId);
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && validTrip(request.resource.data);
       }
       match /packingItems/{itemId} {
-        allow read, write: if isMember(householdId);
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && validPackingItem(request.resource.data);
       }
       match /gardenPlants/{plantId} {
-        allow read, write: if isMember(householdId);
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && validPlant(request.resource.data);
       }
       match /wishes/{wishId} {
-        allow read, write: if isMember(householdId);
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && validWish(request.resource.data);
       }
 
       // Photos are stored in the database itself (Cloud Storage needs the
@@ -153,6 +252,15 @@ service cloud.firestore {
          (request.resource.data.count == usageCountBefore() - 1 &&
           exists(photoPath(request.resource.data.lastHousehold, request.resource.data.lastPhoto)) &&
           !existsAfter(photoPath(request.resource.data.lastHousehold, request.resource.data.lastPhoto))));
+    }
+
+    match /accountUsage/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, delete: if false;
+      allow create, update: if request.auth != null && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['households']) &&
+        request.resource.data.households == householdsBefore(uid) + 1 &&
+        request.resource.data.households <= 10;
     }
 
     // ── invites/{code} ─────────────────────────────────────────────────────

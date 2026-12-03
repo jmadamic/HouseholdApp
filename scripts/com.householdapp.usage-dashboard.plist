@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.householdapp.usage-dashboard</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/python3</string>
+        <string>/Users/jordanadamich/Coding/HouseholdApp/scripts/usage-dashboard.py</string>
+    </array>
+
+    <!-- The Firebase CLI (to refresh its login) lives in Homebrew's bin. -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    </dict>
+
+    <!--
+      Regenerates the usage dashboard and sends any alerts, every hour while
+      the Mac is awake, and once when installed or at login.
+
+      Install/reload ONLY with:
+        scripts/install-refresh-agent.sh com.householdapp.usage-dashboard
+      never `launchctl load`, which can leave the job unable to fire.
+    -->
+    <key>StartInterval</key>
+    <integer>3600</integer>
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>/Users/jordanadamich/Library/Logs/HouseholdApp/usage-dashboard.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/jordanadamich/Library/Logs/HouseholdApp/usage-dashboard.log</string>
+</dict>
+</plist>

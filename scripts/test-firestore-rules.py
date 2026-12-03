@@ -30,7 +30,8 @@ stopped syncing:
     above normal use. That check needs the Firebase CLI to be logged in and
     is skipped, with a note, if it isn't.
 
-    python3 scripts/test-firestore-rules.py --usage-only   # just the write count
+    python3 scripts/test-firestore-rules.py --usage-only     # just the write count
+    python3 scripts/test-firestore-rules.py --scan-existing  # stored data vs. size limits
 """
 import datetime
 import json
@@ -162,6 +163,109 @@ def check_write_usage():
     return ok
 
 
+# Mirrors the size limits in firestore.rules (txt = string length, arr = list
+# length, obj = map size; "fields" = most top-level fields). Keep in step.
+LIMITS = {
+    "households":   {"fields": 20, "txt": {"name": 100},
+                     "arr": {"memberIds": 20, "memberNames": 20}, "obj": {"accounts": 25, "joinCodes": 200}},
+    "chores":       {"txt": {"title": 500, "notes": 20000, "categoryId": 200, "tripId": 200},
+                     "arr": {"completedByMembers": 50}},
+    "categories":   {"txt": {"name": 200, "colorHex": 20, "iconName": 100}},
+    "completions":  {"txt": {"choreId": 200}},
+    "shoppingItems": {"txt": {"name": 500, "quantity": 200, "store": 200, "itemType": 200,
+                              "notes": 20000, "mealId": 200, "mealName": 500}},
+    "meals":        {"txt": {"name": 500, "mealType": 50, "notes": 20000, "recipeURL": 2000,
+                             "instructions": 50000, "tripId": 200}, "arr": {"ingredients": 300}},
+    "savedMeals":   {"txt": {"name": 500, "mealType": 50, "recipeURL": 2000, "instructions": 50000,
+                             "notes": 20000}, "arr": {"ingredientNames": 300}},
+    "trips":        {"txt": {"name": 500, "notes": 20000}, "obj": {"reminders": 10}},
+    "packingItems": {"txt": {"name": 500, "section": 200, "tripId": 200, "mealId": 200}},
+    "gardenPlants": {"txt": {"name": 500, "quantity": 200, "notes": 20000}, "arr": {"harvests": 100}},
+    "wishes":       {"txt": {"name": 500, "status": 50, "budget": 200},
+                     "arr": {"notes": 500, "criteria": 200, "links": 100}},
+}
+PEOPLE = {"chores", "shoppingItems", "meals", "gardenPlants", "wishes"}
+
+
+def limit_problems(collection, fields):
+    """Which limits a stored document (REST `fields`) breaks; [] if none."""
+    rule = LIMITS[collection]
+    out = []
+    if len(fields) > rule.get("fields", 40):
+        out.append(f"{len(fields)} fields")
+    txt = dict(rule.get("txt", {}))
+    arr = dict(rule.get("arr", {}))
+    if collection != "households":
+        txt["id"] = 200
+    if collection in PEOPLE:
+        arr.update({"assignedToMembers": 50, "photoIds": 10})
+    for f, n in txt.items():
+        v = fields.get(f)
+        if v is None or "nullValue" in v:
+            continue
+        if "stringValue" not in v or len(v["stringValue"]) > n:
+            out.append(f"{f} too long or not text")
+    for f, n in arr.items():
+        v = fields.get(f)
+        if v is None or "nullValue" in v:
+            continue
+        if "arrayValue" not in v or len(v["arrayValue"].get("values", [])) > n:
+            out.append(f"{f} too many entries")
+    for f, n in rule.get("obj", {}).items():
+        v = fields.get(f)
+        if v is None or "nullValue" in v:
+            continue
+        if "mapValue" not in v or len(v["mapValue"].get("fields", {})) > n:
+            out.append(f"{f} too many keys")
+    return out
+
+
+def list_docs(token, path):
+    docs, page = [], None
+    while True:
+        url = f"{BASE}/{path}?pageSize=300" + (f"&pageToken={page}" if page else "")
+        status, body = call(url, token=token)
+        if status != 200:
+            sys.exit(f"Couldn't list {path} ({status}).")
+        docs += body.get("documents", [])
+        page = body.get("nextPageToken")
+        if not page:
+            return docs
+
+
+def scan_existing():
+    """Checks every stored document against LIMITS with the Firebase CLI's
+    admin login (reads only). Run before deploying tighter limits: a document
+    that already breaks one can't be saved again from the phones. Prints only
+    counts and field names, never contents."""
+    token = admin_token()
+    if not token:
+        sys.exit("Needs the Firebase CLI logged in (`firebase login`).")
+    households = list_docs(token, "households")
+    checked, bad = 0, []
+    for h in households:
+        hid_ = h["name"].rsplit("/", 1)[1]
+        for problem in limit_problems("households", h.get("fields", {})):
+            bad.append(("households", problem))
+        checked += 1
+        for coll in LIMITS:
+            if coll == "households":
+                continue
+            for d in list_docs(token, f"households/{hid_}/{coll}"):
+                checked += 1
+                for problem in limit_problems(coll, d.get("fields", {})):
+                    bad.append((coll, problem))
+    print(f"Scanned {checked} documents in {len(households)} households.")
+    for coll, problem in bad:
+        print(f"OVER LIMIT  {coll}: {problem}")
+    print("All within the limits." if not bad else f"{len(bad)} over the limits: raise them before deploying.")
+    return not bad
+
+
+if "--scan-existing" in sys.argv:
+    sys.exit(0 if scan_existing() else 1)
+
+
 if "--usage-only" in sys.argv:
     sys.exit(0 if check_write_usage() else 1)
 
@@ -239,6 +343,19 @@ PHOTO_CAP = 2000      # firestore.rules and PhotoStore.projectCap
 photos_left = set()   # created by this run and not yet deleted
 
 
+def account_usage(uid):
+    return f"{ROOT}/accountUsage/{uid}"
+
+
+def count_household(uid, n=1):
+    return {"transform": {"document": account_usage(uid), "fieldTransforms": [
+        {"fieldPath": "households", "increment": {"integerValue": str(n)}}]}}
+
+
+def item(coll, item_id):
+    return f"{household}/{coll}/{item_id}"
+
+
 def photo(p):
     return f"{ROOT}/households/{hid}/photos/{p}"
 
@@ -279,15 +396,26 @@ def delete_photo(token, p, delta=-1):
 
 try:
     # ── Create (as the app does: household + invite in one batch) ──────────
-    created = commit(owner_token, [
-        {"update": {"name": household, "fields": {
-            "inviteCode": s(code), "ownerId": s(owner), "name": s("Rules test"),
-            "memberIds": {"arrayValue": {"values": [s(owner)]}},
-            "createdAt": {"timestampValue": "2026-01-01T00:00:00Z"}}},
-         "currentDocument": {"exists": False}},
-        {"update": {"name": invite(code), "fields": {"householdId": s(hid)}},
-         "currentDocument": {"exists": False}},
-    ])
+    def create_writes(uid, counted=True):
+        writes = [
+            {"update": {"name": household, "fields": {
+                "inviteCode": s(code), "ownerId": s(uid), "name": s("Rules test"),
+                "memberIds": {"arrayValue": {"values": [s(uid)]}},
+                "createdAt": {"timestampValue": "2026-01-01T00:00:00Z"}}},
+             "currentDocument": {"exists": False}},
+            {"update": {"name": invite(code), "fields": {"householdId": s(hid)}},
+             "currentDocument": {"exists": False}},
+        ]
+        if counted:
+            writes.append(count_household(uid))
+        return writes
+
+    first = commit(owner_token, create_writes(owner, counted=False))
+    if first == 429:
+        quota_exhausted = True
+        raise QuotaExhausted
+    expect("owner creates a household without counting it", first, 403)
+    created = commit(owner_token, create_writes(owner))
     if created == 429:
         quota_exhausted = True
         raise QuotaExhausted
@@ -375,6 +503,46 @@ try:
     else:
         print("skip         photo cap: Firebase CLI not logged in (run `firebase login`)")
 
+    # ── Households per account ─────────────────────────────────────────────
+    expect("owner lowers their household count", commit(owner_token, [
+        {"update": {"name": account_usage(owner), "fields": {"households": {"integerValue": "0"}}}}]), 403)
+    expect("owner deletes their household count",
+           commit(owner_token, [{"delete": account_usage(owner)}]), 403)
+    expect("someone else's household count", commit(joiner_token, [count_household(owner)]), 403)
+    if admin:
+        # Give the joiner 10 households' worth with the admin login, then
+        # they must not be able to create an 11th.
+        if commit(admin, [count_household(joiner, 10)]) == 200:
+            extra_hid = "rulestest-" + secrets.token_hex(8)
+            extra_code = new_code()
+            expect("account creates an 11th household", commit(joiner_token, [
+                {"update": {"name": f"{ROOT}/households/{extra_hid}", "fields": {
+                    "inviteCode": s(extra_code), "ownerId": s(joiner), "name": s("Too many"),
+                    "memberIds": {"arrayValue": {"values": [s(joiner)]}},
+                    "createdAt": {"timestampValue": "2026-01-01T00:00:00Z"}}},
+                 "currentDocument": {"exists": False}},
+                {"update": {"name": invite(extra_code), "fields": {"householdId": s(extra_hid)}},
+                 "currentDocument": {"exists": False}},
+                count_household(joiner)]), 403)
+
+    # ── Size limits ────────────────────────────────────────────────────────
+    def chore(fields):
+        base = {"title": s("Rules test chore"), "createdAt": {"timestampValue": "2026-01-01T00:00:00Z"}}
+        base.update(fields)
+        return {"update": {"name": item("chores", "limits"), "fields": base}}
+    expect("member adds a normal chore", commit(joiner_token, [chore({"notes": s("x" * 200)})]), 200)
+    expect("member adds a chore with 20,001 characters of notes",
+           commit(joiner_token, [chore({"notes": s("x" * 20001)})]), 403)
+    expect("member adds a chore with 41 fields",
+           commit(joiner_token, [chore({f"junk{i}": s("x") for i in range(40)})]), 403)
+    expect("member adds a shopping item with 11 photos", commit(joiner_token, [
+        {"update": {"name": item("shoppingItems", "limits"), "fields": {
+            "name": s("Rules test item"),
+            "photoIds": {"arrayValue": {"values": [s(f"p{i}") for i in range(11)]}}}}}]), 403)
+    expect("member names the household with 101 characters",
+           commit(joiner_token, [update({"name": s("x" * 101)}, ["name"])]), 403)
+    expect("member deletes the chore", commit(joiner_token, [{"delete": item("chores", "limits")}]), 200)
+
     # ── Leave, change the code, and the old code must stop working ─────────
     expect("member leaves", commit(joiner_token, [update({}, [], remove_member(joiner))]), 200)
     old_code, code = code, new_code()
@@ -400,6 +568,10 @@ finally:
             {"delete": invite(code)}, {"delete": household}]), 200)
         expect("cleanup: household is gone",
                call(f"{BASE}/households/{hid}", token=owner_token)[0] in (403, 404), True)
+    cleanup_admin = admin_token()
+    if cleanup_admin:   # the rules let no one delete these; the admin login can
+        expect("cleanup: delete test accounts' household counts", commit(cleanup_admin, [
+            {"delete": account_usage(owner)}, {"delete": account_usage(joiner)}]), 200)
     for label, token in (("owner", owner_token), ("joiner", joiner_token)):
         expect(f"cleanup: delete {label} test account",
                call(f"{AUTH}:delete?key={KEY}", {"idToken": token})[0], 200)
