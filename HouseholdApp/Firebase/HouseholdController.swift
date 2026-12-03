@@ -178,10 +178,19 @@ final class HouseholdController: ObservableObject {
                 "householdId": householdRef.documentID,
                 "createdAt": FieldValue.serverTimestamp()
             ], forDocument: db.collection("invites").document(inviteCode))
+            // The rules require this account's household count to go up by
+            // one in the same batch, and cap it at 10 (abuse limit).
+            batch.setData(["households": FieldValue.increment(Int64(1))],
+                          forDocument: db.collection("accountUsage").document(uid), merge: true)
             try await batch.commit()
             setCurrentHousehold(householdRef.documentID)
         } catch {
-            errorMessage = error.localizedDescription
+            if (error as NSError).domain == FirestoreErrorDomain,
+               (error as NSError).code == FirestoreErrorCode.permissionDenied.rawValue {
+                errorMessage = "This account has already created the most households it can (10). Join an existing household with its invite code instead."
+            } else {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 

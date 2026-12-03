@@ -65,6 +65,8 @@ HouseholdApp/
 ├── scripts/com.householdapp.refresh-sideload.plist  ← launchd schedule
 ├── scripts/install-refresh-agent.sh  ← Installs/reloads that schedule correctly and verifies it
 ├── scripts/test-firestore-rules.py   ← Checks the deployed security rules with throwaway accounts and its own household
+├── scripts/usage-dashboard.py       ← Local usage dashboard (quota meters, 30-day charts) + macOS alerts
+├── scripts/com.householdapp.usage-dashboard.plist  ← launchd: regenerates the dashboard hourly
 ├── docs/                               ← Public website on GitHub Pages: privacy.html, support.html, join.html (invite links)
 ├── PRODUCT.md / DESIGN.md             ← Impeccable design context: who it's for + the visual system
 ├── .impeccable/design.json             ← DESIGN.md sidecar (component snippets, tonal ramps)
@@ -296,10 +298,29 @@ Categories: `name`, `colorHex`, `iconName`, `sortOrder`. Completion logs: `chore
 - Joining requires presenting the household's **current** invite code (`joinCodes.<your uid>`), adding only yourself and removing nobody. Knowing a household's document ID isn't enough, and an old code stops working once it's changed.
 - Members can't change the owner, add other accounts, or remove anyone but themselves.
 - Photos: members only, at most 400 KB, never edited, and each add or delete must move the project-wide counter at `/meta/photoUsage` by exactly one in the same batch. The counter can't go above 2,000 or move without a matching photo.
-- `python3 scripts/test-firestore-rules.py` checks all of this against the deployed rules (44 checks, including photo limits and the 2,000 cap; it creates and deletes its own household and guest accounts). Run it after every rules deploy. It also stops with a clear message if the daily write quota is used up, and fails if the last 24 hours of writes are far above normal (`--usage-only` runs just that check).
+- **Size limits** on every document: at most 40 top-level fields, and caps per field (text length, list length, map size), e.g. titles 500 characters, notes 20,000, meal instructions 50,000, at most 10 photos and 50 assignees per item. Households: name 100, at most 20 members and 25 linked accounts. Unknown fields are still allowed, so a newer app version's fields don't break older rules. The limits are generous (roughly 10× the largest real data) and only stop scripted junk. `scripts/test-firestore-rules.py` keeps a copy in `LIMITS`; `--scan-existing` checks every stored document against them, read-only.
+- **Households per account:** creating a household must also add 1 to that account's counter at `/accountUsage/{uid}` in the same batch, and the rules refuse the 11th. The counter can't go down or be deleted, so deleting households doesn't reset it. Joining a household doesn't count.
+- `python3 scripts/test-firestore-rules.py` checks all of this against the deployed rules (56 checks, including photo limits and the 2,000 cap, size limits and the household cap; it creates and deletes its own household and guest accounts). Run it after every rules deploy. It also stops with a clear message if the daily write quota is used up, and fails if the last 24 hours of writes are far above normal (`--usage-only` runs just that check).
 - Invite codes can only be created by the household owner (same-batch creation) or an existing member (rotation), and only for the household's own current code — prevents invite forgery and spare codes.
 - Invites allow `get` by exact code only — `list` is denied, so codes can't be enumerated by querying the collection.
 - Every subcollection (`chores`, `categories`, `completions`, `shoppingItems`, `meals`, `savedMeals`, `trips`, `packingItems`, `gardenPlants`, `wishes`, `photos`) is member-only.
+
+## Usage dashboard and alerts
+
+`scripts/usage-dashboard.py` shows how much of the free plan is being used and warns before it runs out. It reads Cloud Monitoring and a few Firestore counts with the Firebase CLI's login (nothing extra to set up) and writes a self-contained page to `~/Library/Application Support/HouseholdApp/dashboard/index.html`, outside the repo because it holds project data.
+
+```bash
+python3 scripts/usage-dashboard.py --open
+```
+
+- **Today vs. the free plan:** writes (20,000), reads (50,000), deletes (20,000), stored data (1 GiB) and photos (the 2,000 cap), counted since midnight Pacific, when the quota resets.
+- **Right now:** households, households created in the last 24 h, live listeners, active accounts.
+- **Last 30 days:** writes per hour (48 h) and per day, reads, deletes, requests refused by the rules, active guest vs. signed-in accounts, and App Check verdicts once there are any. Hover for values; every chart has a table view.
+- **Alerts** are macOS notifications when a check reaches Warning or Critical (thresholds in `THRESHOLDS`: e.g. writes 2,000 / 10,000 a day, photos 1,600 / 1,900, 30 active guest accounts a day, 10 new households in 24 h). Each check notifies once per level per day, and the dashboard notifies once a day if it can't read the metrics (usually `firebase login` has expired). `--test-notify` sends a sample.
+
+launchd regenerates it every hour (`scripts/com.householdapp.usage-dashboard.plist`); install or reload with `scripts/install-refresh-agent.sh com.householdapp.usage-dashboard`. Log: `~/Library/Logs/HouseholdApp/usage-dashboard.log`. The page reloads itself every 15 minutes. Each run costs a few Firestore reads.
+
+For alerts by email even when the Mac is off, add alerting policies in Google Cloud Console → Monitoring → Alerting on `firestore.googleapis.com/document/write_count` (free).
 
 ---
 
