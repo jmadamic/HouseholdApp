@@ -68,22 +68,29 @@ THRESHOLDS = {
 # ---------------------------------------------------------------- access
 
 def admin_token():
-    """The Firebase CLI's access token, refreshed by running a CLI command."""
+    """(token, None) or (None, reason). The Firebase CLI's access token,
+    refreshed by running a CLI command. A refresh fails when the Mac is
+    offline, e.g. launchd running an overdue job during a brief dark wake,
+    which is not the same as being logged out."""
     path = os.path.expanduser("~/.config/configstore/firebase-tools.json")
     cli = shutil.which("firebase") or "/opt/homebrew/bin/firebase"
+    logged_in = False
     for attempt in range(2):
         try:
             tokens = json.load(open(path))["tokens"]
+            logged_in = bool(tokens.get("refresh_token"))
             if tokens.get("expires_at", 0) / 1000 > time.time() + 120:
-                return tokens["access_token"]
+                return tokens["access_token"], None
         except (OSError, KeyError, ValueError):
             pass
-        if attempt == 0:
+        if attempt == 0 and logged_in:
             try:
                 subprocess.run([cli, "projects:list"], capture_output=True, timeout=90)
             except (OSError, subprocess.SubprocessError):
-                return None
-    return None
+                break
+    if not logged_in:
+        return None, "The Firebase CLI isn't logged in, so no metrics could be read. Run `firebase login`."
+    return None, "Couldn't refresh the Firebase login (offline?). It will try again next hour."
 
 
 TOKEN = None
@@ -316,11 +323,9 @@ def main():
     except (OSError, ValueError):
         state = {}
 
-    TOKEN = admin_token()
-    data, error = None, None
-    if not TOKEN:
-        error = "The Firebase CLI isn't logged in, so no metrics could be read. Run `firebase login`."
-    else:
+    TOKEN, error = admin_token()
+    data = None
+    if TOKEN:
         try:
             data = collect()
         except (urllib.error.URLError, KeyError, ValueError, OSError) as err:
@@ -330,11 +335,15 @@ def main():
         results = []
         old = state.get("last")
         today = datetime.datetime.now(PT).date().isoformat()
-        if state.get("errorDay") != today and "--no-notify" not in args:
+        # One failed run is usually the Mac being offline for a moment (a
+        # dark wake); only notify once it has failed 3 runs in a row.
+        state["failStreak"] = state.get("failStreak", 0) + 1
+        if (state["failStreak"] >= 3 and state.get("errorDay") != today
+                and "--no-notify" not in args):
             notify("MapleHome: usage dashboard can't update", error)
-        state["errorDay"] = today
+            state["errorDay"] = today
         write_page(old["data"] if old else None, old["checks"] if old else [], error)
-        print(error, file=sys.stderr)
+        print(datetime.datetime.now().strftime("%a %b %-d, %-I:%M %p") + ": " + error, file=sys.stderr)
     else:
         results = checks(data, state)
         send_alerts(results, state, "--no-notify" not in args)
@@ -344,6 +353,7 @@ def main():
         state["history"] = [h for h in hist if h["t"] > time.time() - 60 * 86400]
         state["last"] = {"data": data, "checks": results}
         state.pop("errorDay", None)
+        state.pop("failStreak", None)
         write_page(data, results)
         bad = [c for c in results if c["level"] != "ok"]
         print(f"{data['generatedLocal']}: writes {data['writes'][-1]:,.0f}, reads {data['reads'][-1]:,.0f}, "
