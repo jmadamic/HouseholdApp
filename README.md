@@ -318,6 +318,17 @@ python3 scripts/usage-dashboard.py --open
 - **Last 30 days:** writes per hour (48 h) and per day, reads, deletes, requests refused by the rules, active guest vs. signed-in accounts, and App Check verdicts once there are any. Hover for values; every chart has a table view.
 - **Alerts** are macOS notifications when a check reaches Warning or Critical (thresholds in `THRESHOLDS`: e.g. writes 2,000 / 10,000 a day, photos 1,600 / 1,900, 30 active guest accounts a day, 10 new households in 24 h). Each check notifies once per level per day, and the dashboard notifies once a day if it can't read the metrics for 3 runs in a row (one failed run is usually the Mac waking briefly without network; if it says the CLI isn't logged in, run `firebase login`). `--test-notify` sends a sample.
 
+**Abandoned households.** Every install starts a guest household in the cloud, and a guest who deletes the app can never get back to it. Firestore has no "last opened", but each member's sign-in account records when it was last used (it refreshes about hourly while the app is open), so:
+
+```bash
+python3 scripts/usage-dashboard.py --stale            # list households and a verdict for each; changes nothing
+python3 scripts/usage-dashboard.py --stale --delete   # delete the "delete" ones, after typing a confirmation
+```
+
+- **delete:** no member account left; or only guests and nobody active for 180 days; or only guests, nothing but the default categories, and nobody active for 90 days.
+- **review:** has a signed-in member and nobody active for 180 days. Never deleted by the script: they can come back on a new phone.
+- Deleting removes everything in the household (photos one at a time, stepping the photo counter down), its invites, then the household. Guest sign-in accounts are left alone. The dashboard's "Abandoned households" tile runs the check once a day.
+
 launchd regenerates it every hour (`scripts/com.householdapp.usage-dashboard.plist`); install or reload with `scripts/install-refresh-agent.sh com.householdapp.usage-dashboard`. Log: `~/Library/Logs/HouseholdApp/usage-dashboard.log`. The page reloads itself every 15 minutes. Each run costs a few Firestore reads.
 
 For alerts by email even when the Mac is off, add alerting policies in Google Cloud Console → Monitoring → Alerting on `firestore.googleapis.com/document/write_count` (free).

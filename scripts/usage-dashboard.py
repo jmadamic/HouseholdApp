@@ -5,6 +5,8 @@
     python3 scripts/usage-dashboard.py --open     # ...and open it in the browser
     python3 scripts/usage-dashboard.py --no-notify
     python3 scripts/usage-dashboard.py --test-notify   # send one sample notification
+    python3 scripts/usage-dashboard.py --stale         # list abandoned households
+    python3 scripts/usage-dashboard.py --stale --delete  # ...and delete them, after you confirm
 
 Reads Cloud Monitoring metrics and a few Firestore counts with the Firebase
 CLI's own login (the same one `firebase deploy` uses; nothing new to set up),
@@ -21,8 +23,15 @@ Alerts are macOS notifications, sent when a check reaches Warning or
 Critical. Each check notifies once per level per day (Pacific time, the
 quota day), and again only if it gets worse. Thresholds are in THRESHOLDS.
 
-Read-only. It costs a handful of Firestore reads per run (two count
-queries and one document), well under 100 a day when run hourly.
+Read-only (except --stale --delete). It costs a handful of Firestore reads
+per run (two count queries and one document), well under 100 a day when run
+hourly, plus the stale check once a day (see STALE_*).
+
+Stale households: Firestore has no "last opened", but each member's Auth
+account has lastRefreshAt, which moves about hourly while the app is open.
+A guest who deletes the app never comes back, so it stops for good. See
+stale_report() for the rules. Only --delete changes anything, and it asks
+first; signed-in households are never deleted, only listed for review.
 """
 import datetime
 import json
@@ -63,6 +72,14 @@ THRESHOLDS = {
     "guests":     ("Active guest accounts today", 30, 150),
     "households": ("Households created in 24 h", 10, 50),
 }
+
+# Abandoned households (stale_report). Days since any member was last active.
+STALE_GUEST_DAYS = 180   # only guests, none active this long -> delete
+STALE_EMPTY_DAYS = 90    # only guests, nothing but default categories -> delete
+STALE_REVIEW_DAYS = 180  # has a signed-in member, none active this long -> review only
+SUBCOLLECTIONS = ["chores", "categories", "completions", "shoppingItems", "meals", "savedMeals",
+                  "trips", "packingItems", "gardenPlants", "wishes", "photos"]
+CONTENT = [c for c in SUBCOLLECTIONS if c not in ("categories", "completions")]
 
 
 # ---------------------------------------------------------------- access
@@ -232,6 +249,142 @@ def collect():
     }
 
 
+# ---------------------------------------------------------------- stale households
+
+def list_all(path):
+    out, token = [], None
+    while True:
+        url = f"{DOCS}/{path}?pageSize=300" + (f"&pageToken={token}" if token else "")
+        data = call(url)
+        out += data.get("documents", [])
+        token = data.get("nextPageToken")
+        if not token:
+            return out
+
+
+def count_in(household_id, collection):
+    rows = call(f"{DOCS}/households/{household_id}:runAggregationQuery", {"structuredAggregationQuery": {
+        "structuredQuery": {"from": [{"collectionId": collection}]},
+        "aggregations": [{"alias": "n", "count": {}}]}})
+    return int(rows[0]["result"]["aggregateFields"]["n"]["integerValue"])
+
+
+def auth_users(uids):
+    """{uid: (is signed in, last active epoch seconds)} for accounts that exist."""
+    out, uids = {}, list(uids)
+    for i in range(0, len(uids), 100):
+        found = call(f"https://identitytoolkit.googleapis.com/v1/projects/{PROJECT}/accounts:lookup",
+                     {"localId": uids[i:i + 100]}).get("users", [])
+        for u in found:
+            last = int(u.get("lastLoginAt", 0)) / 1000
+            if u.get("lastRefreshAt"):
+                last = max(last, parse_time(u["lastRefreshAt"]).timestamp())
+            out[u["localId"]] = (bool(u.get("providerUserInfo")), last)
+    return out
+
+
+def stale_report():
+    """Every household with a verdict: delete, review or active.
+
+    delete: nobody can reach it (no members, or every member's account is
+            gone); or only guests and none active for STALE_GUEST_DAYS; or
+            only guests, none active for STALE_EMPTY_DAYS, and nothing in
+            it but the default categories.
+    review: a signed-in member, but nobody active for STALE_REVIEW_DAYS.
+            Never deleted here: they can come back on a new phone.
+    Items are only counted for households already inactive 90+ days, so
+    the daily check stays cheap as households grow."""
+    homes = list_all("households")
+    members = {d["name"].split("/")[-1]: [v["stringValue"] for v in
+               d["fields"].get("memberIds", {}).get("arrayValue", {}).get("values", [])] for d in homes}
+    users = auth_users({u for m in members.values() for u in m})
+    now, rows = time.time(), []
+    for hid, uids in members.items():
+        known = [users[u] for u in uids if u in users]
+        signed_in = sum(1 for s, _ in known if s)
+        idle = (now - max(t for _, t in known)) / 86400 if known else None
+        items = None
+        if idle is None or idle >= min(STALE_EMPTY_DAYS, STALE_GUEST_DAYS):
+            items = sum(count_in(hid, c) for c in CONTENT)
+        if not known:
+            verdict, why = "delete", "no member account left"
+        elif signed_in:
+            verdict, why = (("review", f"signed-in, nobody active {STALE_REVIEW_DAYS}+ days")
+                            if idle >= STALE_REVIEW_DAYS else ("active", ""))
+        elif idle >= STALE_GUEST_DAYS:
+            verdict, why = "delete", f"guests only, nobody active {STALE_GUEST_DAYS}+ days"
+        elif idle >= STALE_EMPTY_DAYS and items == 0:
+            verdict, why = "delete", f"guests only, empty, nobody active {STALE_EMPTY_DAYS}+ days"
+        else:
+            verdict, why = "active", ""
+        rows.append({"id": hid, "members": len(uids), "accounts": len(known), "signedIn": signed_in,
+                     "idleDays": idle, "items": items, "verdict": verdict, "why": why})
+    return rows
+
+
+def delete_household(hid):
+    """Everything under it, its invites, then the household. Photos go one at
+    a time with the project photo counter stepped down in the same commit,
+    the way the app does it, so the 2,000 cap stays right."""
+    commit = f"https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents:commit"
+    counter = f"projects/{PROJECT}/databases/(default)/documents/meta/photoUsage"
+    deleted = 0
+    for coll in SUBCOLLECTIONS:
+        for doc in list_all(f"households/{hid}/{coll}"):
+            writes = [{"delete": doc["name"]}]
+            if coll == "photos":
+                writes.append({"transform": {"document": counter, "fieldTransforms": [
+                    {"fieldPath": "count", "increment": {"integerValue": "-1"}}]}})
+            call(commit, {"writes": writes})
+            deleted += 1
+    invites = call(f"{DOCS}:runQuery", {"structuredQuery": {"from": [{"collectionId": "invites"}], "where": {
+        "fieldFilter": {"field": {"fieldPath": "householdId"}, "op": "EQUAL", "value": {"stringValue": hid}}}}})
+    for r in invites:
+        if "document" in r:
+            call("https://firestore.googleapis.com/v1/" + r["document"]["name"], method="DELETE")
+    call(f"{DOCS}/households/{hid}", method="DELETE")
+    return deleted
+
+
+def stale_summary(rows):
+    return {"day": datetime.datetime.now(PT).date().isoformat(),
+            "delete": sum(r["verdict"] == "delete" for r in rows),
+            "review": sum(r["verdict"] == "review" for r in rows), "total": len(rows)}
+
+
+def run_stale(delete, state):
+    rows = stale_report()
+    state["stale"] = stale_summary(rows)
+    order = {"delete": 0, "review": 1, "active": 2}
+    print(f"{len(rows)} households. Rules: guests only + nobody active {STALE_GUEST_DAYS} days, or "
+          f"guests only + empty + {STALE_EMPTY_DAYS} days -> delete; signed-in + {STALE_REVIEW_DAYS} days -> review.\n")
+    print(f"{'verdict':8} {'household':10} {'members':>7} {'signed in':>9} {'idle days':>9} {'items':>5}  why")
+    for r in sorted(rows, key=lambda r: (order[r["verdict"]], -(r["idleDays"] or 1e9))):
+        idle = "never" if r["idleDays"] is None else f"{r['idleDays']:.0f}"
+        items = "-" if r["items"] is None else r["items"]
+        print(f"{r['verdict']:8} {r['id'][:8]:10} {r['members']:>7} {r['signedIn']:>9} {idle:>9} {items:>5}  {r['why']}")
+    doomed = [r for r in rows if r["verdict"] == "delete"]
+    if not delete:
+        print(f"\n{len(doomed)} to delete, {state['stale']['review']} to review. Nothing was changed."
+              + (" Run with --delete to remove them." if doomed else ""))
+        return
+    if not doomed:
+        print("\nNothing to delete.")
+        return
+    if not sys.stdin.isatty():
+        sys.exit("\n--delete asks for confirmation, so it has to be run in a terminal.")
+    answer = input(f"\nPermanently delete these {len(doomed)} households and everything in them? "
+                   f"Type 'delete {len(doomed)}' to confirm: ")
+    if answer.strip() != f"delete {len(doomed)}":
+        print("Not confirmed. Nothing was deleted.")
+        return
+    for r in doomed:
+        n = delete_household(r["id"])
+        print(f"deleted {r['id'][:8]} ({n} documents)")
+    state["stale"] = stale_summary(stale_report())
+    print("Done. Guest sign-in accounts are left as they are; without a household they reach nothing.")
+
+
 # ---------------------------------------------------------------- alerts
 
 def level_of(key, value):
@@ -324,6 +477,14 @@ def main():
         state = {}
 
     TOKEN, error = admin_token()
+    if "--stale" in args:
+        if not TOKEN:
+            sys.exit(error)
+        run_stale("--delete" in args, state)
+        tmp = STATE_PATH + ".tmp"
+        json.dump(state, open(tmp, "w"))
+        os.replace(tmp, STATE_PATH)
+        return
     data = None
     if TOKEN:
         try:
@@ -345,6 +506,13 @@ def main():
         write_page(old["data"] if old else None, old["checks"] if old else [], error)
         print(datetime.datetime.now().strftime("%a %b %-d, %-I:%M %p") + ": " + error, file=sys.stderr)
     else:
+        today = datetime.datetime.now(PT).date().isoformat()
+        if state.get("stale", {}).get("day") != today:
+            try:
+                state["stale"] = stale_summary(stale_report())
+            except (urllib.error.URLError, KeyError, ValueError, OSError):
+                pass
+        data["stale"] = state.get("stale")
         results = checks(data, state)
         send_alerts(results, state, "--no-notify" not in args)
         hist = state.setdefault("history", [])
@@ -636,6 +804,8 @@ tile('Households', fmt(D.households), 'including empty guest ones');
 tile('Households created, 24 h', fmt(D.householdsCreated24h), D.historySince ? 'since ' + D.historySince : 'counting starts now');
 tile('Accounts that created one', fmt(D.countedAccounts), 'since the counter began (Dec 2026)');
 tile('Live listeners', fmt(D.listeners), 'open app screens syncing now');
+if (D.stale) tile('Abandoned households', fmt(D.stale.delete), D.stale.delete || D.stale.review
+  ? fmt(D.stale.review) + ' to review · run usage-dashboard.py --stale' : 'checked daily; none to clean up');
 tile('Active accounts today', fmt(D.signinsGuest.at(-1) + D.signinsLinked.at(-1)), fmt(D.signinsGuest.at(-1)) + ' guest, ' + fmt(D.signinsLinked.at(-1)) + ' signed in');
 s3.append(gt); app.append(s3);
 
