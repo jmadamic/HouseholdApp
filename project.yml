@@ -68,24 +68,25 @@ targets:
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_FILE: HouseholdApp/Info.plist
-        # Sign in with Apple can't be provisioned on the free personal team
-        # (JBZQM9YC55) that the phones are sideloaded with, so it's off here.
-        # Once the paid Apple Developer team is in, set all three together:
-        #   DEVELOPMENT_TEAM: <paid team ID>
-        #   SIGN_IN_WITH_APPLE: "YES"   (shows the button; read via Info.plist)
-        #   APP_ENTITLEMENTS: HouseholdApp-Paid.entitlements
-        SIGN_IN_WITH_APPLE: "NO"
+        # Paid Apple Developer team (9J27AKG53J, since Dec 2026): Sign in with
+        # Apple and App Attest need it. These three go together; to build
+        # with the free personal team (JBZQM9YC55) again, set
+        #   DEVELOPMENT_TEAM: JBZQM9YC55, SIGN_IN_WITH_APPLE: "NO",
+        #   APP_ENTITLEMENTS: HouseholdApp.entitlements
+        SIGN_IN_WITH_APPLE: "YES"
         # Free / Premium plans (StoreKit 2). Off: everything is unlocked, no
         # paywall, no Premium section in Settings. Products are defined for
         # local testing in StoreKit/MapleHome.storekit (attached to the Run
         # scheme) and must be created with the same IDs in App Store Connect.
         SUBSCRIPTIONS_ENABLED: "NO"
-        APP_ENTITLEMENTS: HouseholdApp.entitlements
+        APP_ENTITLEMENTS: HouseholdApp-Paid.entitlements
+        # Set here, not with xcodegen's `entitlements:` key: that key overrode
+        # this setting and rewrote the file on every generate.
         CODE_SIGN_ENTITLEMENTS: HouseholdApp/$(APP_ENTITLEMENTS)
         MARKETING_VERSION: "2.4"
         CURRENT_PROJECT_VERSION: "4"
         CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: "JBZQM9YC55"
+        DEVELOPMENT_TEAM: "9J27AKG53J"
         CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION: YES
       configs:
         Debug:
@@ -95,10 +96,6 @@ targets:
         Release:
           DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
           SWIFT_OPTIMIZATION_LEVEL: "-O"
-
-    # ── Entitlements ───────────────────────────────────────────────────────────
-    entitlements:
-      path: HouseholdApp/HouseholdApp.entitlements
 
   # Unit tests, hosted in the app. StoreKitTests loads StoreKit/MapleHome.storekit
   # with SKTestSession, so purchases run locally with no App Store.
@@ -117,7 +114,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.householdapp.app.tests
         SWIFT_VERSION: "5.9"
-        DEVELOPMENT_TEAM: "JBZQM9YC55"
+        DEVELOPMENT_TEAM: "9J27AKG53J"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/HouseholdApp.app/HouseholdApp"
         BUNDLE_LOADER: "$(TEST_HOST)"
 
