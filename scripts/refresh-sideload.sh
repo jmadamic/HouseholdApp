@@ -2,13 +2,13 @@
 # refresh-sideload.sh
 # Rebuilds HouseholdApp and reinstalls it on all paired iPhones.
 #
-# Free-team provisioning profiles last 7 days. Rather than refreshing on
-# fixed weekdays (which fails whenever the Mac is closed that whole day),
-# launchd runs this every 30 minutes, every day, 7am-11pm, and the script
-# refreshes a phone only once its last successful install is DUE_AFTER_SECS
-# (3 days) old. A missed day is simply caught up the next time the Mac is
-# awake and the phone is reachable; it takes 4+ days without a chance for
-# the app to expire.
+# Since Dec 2026 the app is signed by the paid Apple Developer team
+# (9J27AKG53J), whose development profiles last a year. (The free team's
+# lasted 7 days, which is why this script exists.) launchd still runs it
+# every 30 minutes, 7am-11pm, but it refreshes a phone only once its last
+# successful install is DUE_AFTER_SECS (90 days) old, so nearly every run
+# is a one-line no-op. Refreshing well before the year is out also keeps a
+# new signing certificate from catching the phones by surprise.
 #
 # State: <STAMP_DIR>/householdapp-refresh.<UDID>.stamp is touched on each
 # successful install. When nothing is due the run exits after one log line,
@@ -18,9 +18,9 @@ set -e
 
 PROJECT_DIR="/Users/jordanadamich/Coding/HouseholdApp"
 SCHEME="HouseholdApp"
-# Refresh a phone once its install is this old. 3 days leaves a 4-day
-# buffer before the 7-day profile expires.
-DUE_AFTER_SECS=$((3 * 24 * 3600))
+# Refresh a phone once its install is this old: 90 days leaves 9 months
+# before the paid team's 1-year profile expires. (Free team: was 3 days.)
+DUE_AFTER_SECS=$((90 * 24 * 3600))
 
 # Stamps live alongside Xcode's data, not /tmp — macOS purges /tmp files
 # after a few days, which silently erased the stamps this relies on.

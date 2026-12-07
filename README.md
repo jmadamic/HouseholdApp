@@ -50,7 +50,7 @@ Data lives in **Cloud Firestore** and syncs in real time between everyone in the
 - **Xcode 16+** (free from the Mac App Store)
 - **iOS 17+** on the target device(s)
 - A **Firebase project** (free Spark plan is enough — this app uses only Firestore + Auth; photos are stored in Firestore, not Cloud Storage)
-- An **Apple ID** for code signing — a free personal team works, but apps expire after 7 days and must be re-installed every few days (automated by `scripts/refresh-sideload.sh`). A paid Apple Developer membership removes the weekly expiry.
+- The **paid Apple Developer team** (`9J27AKG53J`, since Dec 2026), set in `project.yml`. Its development profiles last a year and it can provision Sign in with Apple and App Attest. A free personal team can still build (see *Sign in with Apple switch*), but its installs expire after 7 days.
 
 ---
 
@@ -61,7 +61,7 @@ HouseholdApp/
 ├── project.yml                         ← xcodegen config — re-run to regenerate .xcodeproj
 ├── firestore.rules                     ← Firestore security rules (deploy with firebase CLI)
 ├── firebase.json / .firebaserc         ← Firebase CLI config (project: jordan-code)
-├── scripts/refresh-sideload.sh         ← Rebuild + reinstall any phone whose install is 3+ days old
+├── scripts/refresh-sideload.sh         ← Rebuild + reinstall any phone whose install is 90+ days old
 ├── scripts/com.householdapp.refresh-sideload.plist  ← launchd schedule
 ├── scripts/install-refresh-agent.sh  ← Installs/reloads that schedule correctly and verifies it
 ├── scripts/test-firestore-rules.py   ← Checks the deployed security rules with throwaway accounts and its own household
@@ -170,7 +170,7 @@ The app signs in anonymously, auto-creates a household, and is immediately usabl
 3. Select the device and press **Cmd+R**.
 4. On the phone, trust the developer under **Settings → General → VPN & Device Management**.
 
-With a free personal team the install expires after **7 days** — `scripts/refresh-sideload.sh` rebuilds and reinstalls on all household phones. launchd runs it **every 30 minutes, every day, 7 AM–11 PM**, and it refreshes a phone only once that phone's last install is **3+ days old**; phones must be unlocked and reachable.
+With the paid team an install lasts **a year**. `scripts/refresh-sideload.sh` still rebuilds and reinstalls on all household phones: launchd runs it **every 30 minutes, every day, 7 AM–11 PM**, and it refreshes a phone only once that phone's last install is **90+ days old**, so nearly every run is a one-line no-op. Phones must be unlocked and reachable. (It was built for the free team's 7-day installs, refreshing every 3 days.)
 
 Checking daily instead of on fixed weekdays means a day with the Mac closed or a phone away is just caught up at the next opportunity. With a 7-day profile and a 3-day refresh point, it takes 4+ days without a single chance for the app to expire. Per-device success stamps in `~/Library/Application Support/HouseholdApp/` track install age; when nothing is due, a run logs one line and exits without touching provisioning profiles. The schedule lives in `scripts/com.householdapp.refresh-sideload.plist`. After editing it, run:
 
@@ -213,7 +213,7 @@ Every request to Firestore and Auth carries a Firebase App Check token proving i
 
 - **Premium plans.** Product IDs `maplehome.premium.monthly`, `.yearly` (one subscription group, "MapleHome Premium") and `maplehome.premium.lifetime` (non-consumable). `StoreKit/MapleHome.storekit` defines them for local testing: it's attached to the Run scheme, so ⌘R in Xcode with `SUBSCRIPTIONS_ENABLED: "YES"` shows real-looking plans and test purchases. `xcodebuild test … -only-testing:HouseholdAppTests` runs `StoreKitTests` (prices, purchase, lifetime-over-subscription, refund) with no App Store. To launch: create the same IDs and prices in App Store Connect (Family Sharing on), add the paid team, then set `SUBSCRIPTIONS_ENABLED: "YES"`. Turning it on also locks those features for existing households, including ours, until someone buys. The household's `premium` field is written by the client, so any member could fake it; verify purchases server-side (App Store Server Notifications or RevenueCat) before relying on it for revenue.
 
-- **Sign in with Apple switch.** The free personal team can't provision Sign in with Apple, and a build with the entitlement would stop the weekly sideload. So `project.yml` has `SIGN_IN_WITH_APPLE: "NO"` and `APP_ENTITLEMENTS: HouseholdApp.entitlements`. With the paid team: set `DEVELOPMENT_TEAM`, `SIGN_IN_WITH_APPLE: "YES"` and `APP_ENTITLEMENTS: HouseholdApp-Paid.entitlements`, run `xcodegen generate`, and in Firebase console → Authentication → Sign-in method enable **Apple**. Add the Services ID, Team ID, Key ID and private key there too, which `revokeToken` needs on Delete Account.
+- **Sign in with Apple switch.** On (Dec 2026): `project.yml` has the paid team, `SIGN_IN_WITH_APPLE: "YES"` and `APP_ENTITLEMENTS: HouseholdApp-Paid.entitlements` (Sign in with Apple + App Attest). The free personal team can't provision either; to build with it, set `DEVELOPMENT_TEAM: JBZQM9YC55`, `SIGN_IN_WITH_APPLE: "NO"` and `APP_ENTITLEMENTS: HouseholdApp.entitlements`. In Firebase console → Authentication → Sign-in method, enable **Apple**. Add the Services ID, Team ID, Key ID and private key there too, which `revokeToken` needs on Delete Account.
 - `ITSAppUsesNonExemptEncryption = false` in Info.plist: only iOS's built-in HTTPS is used, so uploads skip the export compliance question.
 
 - New installs start with generic stores (Grocery Store, Pharmacy, Hardware Store, Online). Phones that had the app before v2.4 keep the old defaults (Costco, Zehrs, Home Depot, Walmart, Amazon) as their own stores, once, via `AppSettings.migrateStoreDefaults`.
@@ -351,7 +351,6 @@ If you add new Swift files, regenerate the `.xcodeproj`:
 ```bash
 cd ~/Coding/HouseholdApp
 xcodegen generate
-git checkout -- HouseholdApp/HouseholdApp.entitlements   # xcodegen overwrites the entitlements file
 ```
 
 The source of truth is `project.yml` — never edit `project.pbxproj` by hand.
