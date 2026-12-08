@@ -209,6 +209,19 @@ Each person uses their own device and their own (anonymous or Google) Firebase a
 
 Every request to Firestore and Auth carries a Firebase App Check token proving it comes from the app on a real device, so the API key in the app can't be used from a script to create accounts or use up the free plan's daily quota. App Store builds use App Attest (paid team); the sideloaded Debug builds use a debug token that each install creates and shows in **Settings → About**. **Enforcement is off** until every phone's token is registered in Firebase console → App Check → Manage debug tokens; turn it on per product (Cloud Firestore, Authentication) there. With enforcement on, run the rules test with `APPCHECK_DEBUG_TOKEN=<registered token> python3 scripts/test-firestore-rules.py`.
 
+**Setup status (Dec 8 2026):**
+
+| Step | State |
+|---|---|
+| App Attest provider (Firebase console → App Check → Apps → iOS app) | Registered: Team ID `9J27AKG53J`, token TTL 1 hour |
+| Debug tokens | "Jordan iPhone" and "Kristy iPhone" registered. The simulator's isn't (optional; needed only to use it with enforcement on) |
+| Verified traffic | Jordan's phone confirmed: 42 requests, all ALLOW/VALID, none unverified. Kristy's not yet confirmed (her phone hadn't opened the app since registration) |
+| Enforcement | **Off** for every product. Turn on Cloud Firestore and Authentication only after Kristy's phone is confirmed. Google Identity for iOS can stay unenforced |
+
+**Checking verification:** Cloud Monitoring metric `firebaseappcheck.googleapis.com/services/verdict_count`, grouped by `metric.label.result` (the dashboard's App Check chart reads it). Anything other than `ALLOW` with security `VALID` is a device that would be refused under enforcement. The metric can't tell devices apart, so confirm one phone at a time. (`resources/verdict_count` is a 404; it's `services/`.)
+
+**Finding a phone's token without the phone:** the prefs backups in `~/Library/Application Support/HouseholdApp/prefs-backup/<name>-<date>/com.householdapp.app.plist` hold it under `GACAppCheckDebugToken`. A token is a secret: paste it into the console, don't share it. Reinstalling the app over the top keeps the token; deleting the app makes a new one, which must be registered before it can sync under enforcement.
+
 ### Privacy, App Store
 
 - **Premium plans.** Product IDs `maplehome.premium.monthly`, `.yearly` (one subscription group, "MapleHome Premium") and `maplehome.premium.lifetime` (non-consumable). `StoreKit/MapleHome.storekit` defines them for local testing: it's attached to the Run scheme, so ⌘R in Xcode with `SUBSCRIPTIONS_ENABLED: "YES"` shows real-looking plans and test purchases. `xcodebuild test … -only-testing:HouseholdAppTests` runs `StoreKitTests` (prices, purchase, lifetime-over-subscription, refund) with no App Store. To launch: create the same IDs and prices in App Store Connect (Family Sharing on), add the paid team, then set `SUBSCRIPTIONS_ENABLED: "YES"`. Turning it on also locks those features for existing households, including ours, until someone buys. The household's `premium` field is written by the client, so any member could fake it; verify purchases server-side (App Store Server Notifications or RevenueCat) before relying on it for revenue.
