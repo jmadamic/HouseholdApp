@@ -111,6 +111,10 @@ final class AuthController: ObservableObject {
         }
         do {
             _ = try await current.link(with: credential)
+            // Linking keeps the same user, so the auth-state listener doesn't
+            // fire and the UI would show "guest" until relaunch. Re-assigning
+            // publishes the change (isAnonymous, email, provider).
+            user = Auth.auth().currentUser
         } catch let error as NSError {
             let retry = error.userInfo[AuthErrorUserInfoUpdatedCredentialKey] as? AuthCredential ?? credential
             _ = try await Auth.auth().signIn(with: retry)
