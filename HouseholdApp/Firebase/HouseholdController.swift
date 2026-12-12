@@ -115,7 +115,30 @@ final class HouseholdController: ObservableObject {
     // The lookup must come from the server: offline, a cached "no results"
     // would look like a new account and create a duplicate. So while the
     // server can't be reached this waits and retries ("Setting up…" stays up).
+    //
+    // While first-launch setup is still showing, nothing is created here:
+    // a new install gets its household only when setup chooses "Start a new
+    // household" (`startFromWelcome`), or none at all if it joins one. Most
+    // people who download an app and leave never get that far, so they cost
+    // the free plan nothing (Dec 2026; it used to be created at launch).
     func autoCreateIfNeeded() async {
+        await resolveHousehold(allowCreate: !Self.isWelcomePending)
+    }
+
+    /// "Start a new household" in first-launch setup: find this account's
+    /// household or create one. True once there is one.
+    func startFromWelcome() async -> Bool {
+        while isResolvingHousehold { try? await Task.sleep(for: .milliseconds(200)) }
+        await resolveHousehold(allowCreate: true)
+        return currentHouseholdId != nil
+    }
+
+    /// First-launch setup hasn't finished (HouseholdAppApp's `hasSeenWelcome`).
+    static var isWelcomePending: Bool {
+        !UserDefaults.standard.bool(forKey: "hasSeenWelcome")
+    }
+
+    private func resolveHousehold(allowCreate: Bool) async {
         guard currentHouseholdId == nil, !isResolvingHousehold, !isDeletingAccount,
               let user = Auth.auth().currentUser else { return }
         isResolvingHousehold = true
@@ -125,7 +148,7 @@ final class HouseholdController: ObservableObject {
             do {
                 if let existing = try await existingHouseholdId(for: user.uid) {
                     setCurrentHousehold(existing)
-                } else {
+                } else if allowCreate {
                     await createHousehold(name: user.displayName)
                 }
                 return
@@ -229,9 +252,10 @@ final class HouseholdController: ObservableObject {
         }
     }
 
-    /// Joining from first-launch setup. The household created automatically
-    /// for this new install is empty and only this account's, so once the
-    /// join works it is deleted rather than left behind. Returns true on success.
+    /// Joining from first-launch setup. A new install normally has no
+    /// household yet; if it has one (setup was left after "Start" and begun
+    /// again), it's empty and only this account's, so once the join works it
+    /// is deleted rather than left behind. Returns true on success.
     func joinFromWelcome(code: String) async -> Bool {
         guard let uid = Auth.auth().currentUser?.uid else { return false }
         let previous = household
@@ -311,8 +335,9 @@ final class HouseholdController: ObservableObject {
         }
     }
 
-    /// Ends the deletion and lands the (new, anonymous) account in a fresh
-    /// household, the same as a first launch.
+    /// Ends the deletion. Deleting cleared this phone's settings, so first-
+    /// launch setup shows again and the new guest gets a household from
+    /// there, the same as a first launch (nothing is created here).
     func endAccountDeletion() async {
         isDeletingAccount = false
         await autoCreateIfNeeded()

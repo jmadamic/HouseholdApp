@@ -35,7 +35,8 @@ struct HouseholdAppApp: App {
         // A phone that already had a household before setup and the generic
         // store defaults shipped (v2.4) is an existing install: skip the
         // welcome and keep its old default stores. Decided once, here, before
-        // a new install's first household gets created and cached.
+        // a new install's first household gets created and cached (during
+        // setup, so a cached household means a phone set up before).
         let defaults = UserDefaults.standard
         let isExistingInstall = defaults.string(forKey: "currentHouseholdId") != nil
         if defaults.object(forKey: "hasSeenWelcome") == nil {
@@ -64,6 +65,14 @@ struct HouseholdAppApp: App {
             ProgressView("Deleting account…")
         } else if !auth.isSignedIn {
             ProgressView()
+        } else if !hasSeenWelcome {
+            // First-launch setup comes before any household exists: it creates
+            // one only on "Start a new household" (or joins one), so an
+            // install that's opened and abandoned writes nothing.
+            WelcomeView(pendingInviteCode: $pendingInviteCode) { hasSeenWelcome = true }
+                .environmentObject(appSettings)
+                .environmentObject(householdCtrl)
+                .environmentObject(subscriptions)
         } else if householdCtrl.household == nil {
             ProgressView("Setting up…")
                 .task { await householdCtrl.autoCreateIfNeeded() }
@@ -85,13 +94,6 @@ struct HouseholdAppApp: App {
                 .environmentObject(undoCenter)
                 .environmentObject(syncMonitor)
                 .environmentObject(subscriptions)
-                .fullScreenCover(isPresented: welcomeBinding) {
-                    WelcomeView(pendingInviteCode: $pendingInviteCode) { hasSeenWelcome = true }
-                        .environmentObject(appSettings)
-                        .environmentObject(householdCtrl)
-                        .environmentObject(subscriptions)
-                        .interactiveDismissDisabled()
-                }
                 .alert("Join This Household?", isPresented: joinAlertBinding) {
                     Button("Join") {
                         if let code = pendingInviteCode {
@@ -130,10 +132,6 @@ struct HouseholdAppApp: App {
                 .onChange(of: auth.uid, initial: true) { _, uid in subscriptions.currentUID = uid }
                 .onChange(of: appSettings.myMemberIndex) { _, _ in publishMyAccount() }
         }
-    }
-
-    private var welcomeBinding: Binding<Bool> {
-        Binding(get: { !hasSeenWelcome }, set: { if !$0 { hasSeenWelcome = true } })
     }
 
     /// An invite link opened after setup; during setup WelcomeView takes it.

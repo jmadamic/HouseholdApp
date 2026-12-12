@@ -1,13 +1,19 @@
 // WelcomeView.swift
 // HouseholdApp
 //
-// First-launch setup, shown once per install over RootView (the household
-// already exists by then: AuthController signs in a guest and
-// HouseholdController creates an empty household before RootView appears).
+// First-launch setup, shown once per install in place of RootView, before
+// any household exists (AuthController has signed in a guest, but nothing is
+// written to Firestore yet). The household is created when the names page
+// continues (`HouseholdController.startFromWelcome`), or joined; an install
+// that's opened and abandoned costs the free plan nothing.
 //
 //   Intro → Start or Join
-//     Start: names (you + everyone else) → invite → tabs
+//     Start: names (you + everyone else) → [household created] → invite → tabs
 //     Join:  code → which one is you → tabs
+//
+// RootView isn't mounted during setup, so the member-name sync it normally
+// does (household ↔ AppSettings) is done here: names from a joined household
+// come in below, and the names page pushes its own after creating.
 //
 // Installs that already had a household when this shipped are marked as
 // having seen it (HouseholdAppApp.init), so existing phones never get it.
@@ -44,6 +50,10 @@ struct WelcomeView: View {
         .onAppear {
             // Opened from an invite link: go straight to joining.
             if pendingInviteCode != nil { path = [.startOrJoin] }
+        }
+        // A joined household's names, for "Which one is you?".
+        .onChange(of: householdCtrl.household?.memberNames, initial: true) { _, names in
+            if let names, names != appSettings.members { appSettings.setMembersFromRemote(names) }
         }
     }
 }
@@ -246,14 +256,17 @@ private struct StartOrJoinPage: View {
 private struct NamesPage: View {
     @EnvironmentObject private var appSettings: AppSettings
     @EnvironmentObject private var subscriptions: SubscriptionStore
+    @EnvironmentObject private var householdCtrl: HouseholdController
     let onNext: () -> Void
     @State private var showingPaywall = false
+    @State private var creating = false
+    @State private var createError: String?
 
     @State private var me = ""
     @State private var others: [String] = [""]
 
     var body: some View {
-        WelcomePage(buttonTitle: "Continue", action: save) {
+        WelcomePage(buttonTitle: creating ? "Setting Up…" : "Continue", buttonDisabled: creating, action: save) {
             Form {
                 Section {
                     HStack {
@@ -289,6 +302,12 @@ private struct NamesPage: View {
                 } footer: {
                     Text(namesFooter)
                 }
+                if let createError {
+                    Section {
+                        Label(createError, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
+                }
             }
         }
         .paywall(isPresented: $showingPaywall, feature: .moreMembers)
@@ -309,7 +328,21 @@ private struct NamesPage: View {
         let rest = others.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         appSettings.setMembersFromRemote([mine.isEmpty ? "Me" : mine] + rest)
         appSettings.myMemberIndex = 0
-        onNext()
+        // The household is created here, not at launch. Offline, this keeps
+        // retrying until the server answers (as "Setting up…" did before).
+        createError = nil
+        creating = true
+        Task {
+            let ready = await householdCtrl.startFromWelcome()
+            creating = false
+            if ready {
+                householdCtrl.saveMemberNames(appSettings.members)
+                onNext()
+            } else {
+                createError = householdCtrl.errorMessage ?? "Couldn't set up your household. Try again."
+                householdCtrl.errorMessage = nil
+            }
+        }
     }
 }
 
