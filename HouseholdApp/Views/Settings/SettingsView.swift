@@ -624,7 +624,7 @@ private struct AccountSettingsPage: View {
         let household = alone
             ? "You're the only account in this household, so it and everything in it will be permanently deleted."
             : "You'll be removed from this household. Everything in it stays for the others, including what you added."
-        return household + " Settings and photos saved on this phone are cleared too, and the app starts over with a new, empty household. This can't be undone."
+        return household + " Settings and photos saved on this phone are cleared too, and the app starts over at first-time setup. This can't be undone."
     }
 }
 
