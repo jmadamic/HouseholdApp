@@ -215,8 +215,8 @@ Every request to Firestore and Auth carries a Firebase App Check token proving i
 |---|---|
 | App Attest provider (Firebase console → App Check → Apps → iOS app) | Registered: Team ID `9J27AKG53J`, token TTL 1 hour |
 | Debug tokens | "Jordan iPhone" and "Kristy iPhone" registered. The simulator's isn't (optional; needed only to use it with enforcement on) |
-| Verified traffic | Jordan's phone confirmed: 42 requests, all ALLOW/VALID, none unverified. Kristy's not yet confirmed (her phone hadn't opened the app since registration) |
-| Enforcement | **Off** for every product. Turn on Cloud Firestore and Authentication only after Kristy's phone is confirmed. Google Identity for iOS can stay unenforced |
+| Verified traffic | Both phones confirmed (Kristy's tested Dec 11): 830 requests over 72 h, all ALLOW/VALID, none unverified |
+| Enforcement | **Off** for every product; ready to turn on for Cloud Firestore and Authentication. Google Identity for iOS can stay unenforced |
 
 **Checking verification:** Cloud Monitoring metric `firebaseappcheck.googleapis.com/services/verdict_count`, grouped by `metric.label.result` (the dashboard's App Check chart reads it). Anything other than `ALLOW` with security `VALID` is a device that would be refused under enforcement. The metric can't tell devices apart, so confirm one phone at a time. (`resources/verdict_count` is a 404; it's `services/`.)
 
