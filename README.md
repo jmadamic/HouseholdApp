@@ -208,16 +208,16 @@ Each person uses their own device and their own (anonymous or Google) Firebase a
 
 ### App Check
 
-Every request to Firestore and Auth carries a Firebase App Check token proving it comes from the app on a real device, so the API key in the app can't be used from a script to create accounts or use up the free plan's daily quota. App Store builds use App Attest (paid team); the sideloaded Debug builds use a debug token that each install creates and shows in **Settings → About**. **Enforcement is off** until every phone's token is registered in Firebase console → App Check → Manage debug tokens; turn it on per product (Cloud Firestore, Authentication) there. With enforcement on, run the rules test with `APPCHECK_DEBUG_TOKEN=<registered token> python3 scripts/test-firestore-rules.py`.
+Every request to Firestore and Auth carries a Firebase App Check token proving it comes from the app on a real device, so the API key in the app can't be used from a script to create accounts or use up the free plan's daily quota. App Store builds use App Attest (paid team); the sideloaded Debug builds use a debug token that each install creates and shows in **Settings → About**. **Cloud Firestore is enforced (Dec 11 2026); Authentication is not yet.** A phone or simulator whose debug token isn't registered in Firebase console → App Check → Apps → Manage debug tokens can't read or write anything. The rules test now needs a registered token: `APPCHECK_DEBUG_TOKEN=<registered token> python3 scripts/test-firestore-rules.py`. Admin tools (usage dashboard, backfill, `--usage-only`) use the Firebase CLI's login and aren't affected.
 
 **Setup status (Dec 8 2026):**
 
 | Step | State |
 |---|---|
 | App Attest provider (Firebase console → App Check → Apps → iOS app) | Registered: Team ID `9J27AKG53J`, token TTL 1 hour |
-| Debug tokens | "Jordan iPhone" and "Kristy iPhone" registered. The simulator's isn't (optional; needed only to use it with enforcement on) |
+| Debug tokens | "Jordan iPhone" and "Kristy iPhone" registered. The simulator's isn't, so **the simulator can't sync** until it is (copy its token from Settings → About; a script token is needed for the rules test too) |
 | Verified traffic | Both phones confirmed (Kristy's tested Dec 11): 830 requests over 72 h, all ALLOW/VALID, none unverified |
-| Enforcement | **Off** for every product; ready to turn on for Cloud Firestore and Authentication. Google Identity for iOS can stay unenforced |
+| Enforcement | **Cloud Firestore: enforced** (Dec 11 2026; the 22% unverified at the time was all test traffic: the simulator's unregistered token and token-less scripts, confirmed by time and API). **Authentication: monitoring only.** In 7 days it saw just 24 requests, all from testing (the phones rarely call it; the simulator's carried a token, so the app does send one). Enforce it once a real sign-in from a phone shows as verified. Google Identity for iOS stays unenforced |
 
 **Checking verification:** Cloud Monitoring metric `firebaseappcheck.googleapis.com/services/verdict_count`, grouped by `metric.label.result` (the dashboard's App Check chart reads it). Anything other than `ALLOW` with security `VALID` is a device that would be refused under enforcement. The metric can't tell devices apart, so confirm one phone at a time. (`resources/verdict_count` is a 404; it's `services/`.)
 
