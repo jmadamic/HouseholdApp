@@ -12,9 +12,12 @@
 // /meta/photoUsage by exactly one in the same batch, and the rules refuse a
 // photo over 400 KB or a counter over `projectCap`. 2,000 × 400 KB = 800 MB,
 // under the free 1 GiB, so photos can't use up the plan even with a buggy
-// or hostile client. Adding needs a connection: the counter is read from the
-// server first, so the error is immediate instead of a write queued offline
-// that the rules would later refuse.
+// or hostile client. Each household also has its own counter at
+// /households/{id}/photoUsage/count, moved in the same batch and capped at
+// `householdCap`, so one household can't take everyone's photos. Adding needs
+// a connection: both counters are read from the server first, so the error
+// is immediate instead of a write queued offline that the rules would later
+// refuse.
 
 import UIKit
 import FirebaseFirestore
@@ -22,18 +25,21 @@ import FirebaseFirestore
 enum PhotoStore {
     /// Must match the cap in firestore.rules and scripts/test-firestore-rules.py.
     static let projectCap = 2000
+    /// Must match the household counter's cap in firestore.rules and HOUSEHOLD_CAP in the test script.
+    static let householdCap = 200
     static let perItemLimit = 6
     /// The rules refuse anything larger; compression aims a little under it.
     static let maxBytes = 400_000
     private static let targetBytes = 350_000
 
     enum PhotoError: LocalizedError {
-        case offline, full, unreadable, refused
+        case offline, full, householdFull, unreadable, refused
 
         var errorDescription: String? {
             switch self {
             case .offline:    return "Photos can only be added while you're online."
             case .full:       return "Photo storage is full (\(projectCap.formatted()) photos). Delete some photos to add more."
+            case .householdFull: return "Your household has \(householdCap) photos, the most it can store. Delete some photos to add more."
             case .unreadable: return "That photo couldn't be read."
             case .refused:    return "The photo couldn't be saved. Try again."
             }
@@ -56,14 +62,27 @@ enum PhotoStore {
         db.collection("households").document(householdId).collection("photos").document(id)
     }
 
-    /// The counter change the rules require alongside each photo add/delete.
-    private static func usageChange(_ id: String, _ householdId: String, _ delta: Int64) -> [String: Any] {
-        ["count": FieldValue.increment(delta), "lastHousehold": householdId, "lastPhoto": id]
+    static func householdUsageRef(_ householdId: String) -> DocumentReference {
+        db.collection("households").document(householdId).collection("photoUsage").document("count")
+    }
+
+    /// Both counter changes the rules require alongside each photo add/delete.
+    private static func countChanges(_ batch: WriteBatch, _ id: String, _ householdId: String, _ delta: Int64) {
+        batch.setData(["count": FieldValue.increment(delta), "lastHousehold": householdId, "lastPhoto": id],
+                      forDocument: usageRef, merge: true)
+        batch.setData(["count": FieldValue.increment(delta), "lastPhoto": id],
+                      forDocument: householdUsageRef(householdId), merge: true)
     }
 
     /// Photos stored across the whole project, read from the server.
     static func usedCount() async throws -> Int {
         let snap = try await usageRef.getDocument(source: .server)
+        return (snap.get("count") as? NSNumber)?.intValue ?? 0
+    }
+
+    /// Photos stored in one household, read from the server.
+    static func householdCount(_ householdId: String) async throws -> Int {
+        let snap = try await householdUsageRef(householdId).getDocument(source: .server)
         return (snap.get("count") as? NSNumber)?.intValue ?? 0
     }
 
@@ -74,22 +93,27 @@ enum PhotoStore {
         guard !householdId.isEmpty else { throw PhotoError.refused }
         let jpeg = await Task.detached(priority: .userInitiated) { jpegData(for: image) }.value
         guard let jpeg else { throw PhotoError.unreadable }
-        let used: Int
-        do { used = try await usedCount() } catch { throw PhotoError.offline }
+        let used: Int, householdUsed: Int
+        do {
+            async let project = usedCount()
+            async let household = householdCount(householdId)
+            (used, householdUsed) = try await (project, household)
+        } catch { throw PhotoError.offline }
+        guard householdUsed < householdCap else { throw PhotoError.householdFull }
         guard used < projectCap else { throw PhotoError.full }
 
         let id = UUID().uuidString
         let batch = db.batch()
         batch.setData(["jpeg": jpeg, "createdAt": FieldValue.serverTimestamp()],
                       forDocument: ref(id, householdId))
-        batch.setData(usageChange(id, householdId, 1), forDocument: usageRef, merge: true)
+        countChanges(batch, id, householdId, 1)
         do {
             try await batch.commit()
         } catch {
             // Another phone may have taken the last slot since the check.
-            if (error as NSError).code == FirestoreErrorCode.permissionDenied.rawValue,
-               (try? await usedCount()) ?? 0 >= projectCap {
-                throw PhotoError.full
+            if (error as NSError).code == FirestoreErrorCode.permissionDenied.rawValue {
+                if (try? await householdCount(householdId)) ?? 0 >= householdCap { throw PhotoError.householdFull }
+                if (try? await usedCount()) ?? 0 >= projectCap { throw PhotoError.full }
             }
             throw PhotoError.refused
         }
@@ -120,7 +144,7 @@ enum PhotoStore {
         for id in Set(ids) {
             let batch = db.batch()
             batch.deleteDocument(ref(id, householdId))
-            batch.setData(usageChange(id, householdId, -1), forDocument: usageRef, merge: true)
+            countChanges(batch, id, householdId, -1)
             batch.commit { _ in }
             PhotoCache.shared.remove(id)
         }
@@ -133,7 +157,7 @@ enum PhotoStore {
         for doc in docs.documents {
             let batch = db.batch()
             batch.deleteDocument(doc.reference)
-            batch.setData(usageChange(doc.documentID, householdId, -1), forDocument: usageRef, merge: true)
+            countChanges(batch, doc.documentID, householdId, -1)
             try await batch.commit()
             PhotoCache.shared.remove(doc.documentID)
         }

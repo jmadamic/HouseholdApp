@@ -36,7 +36,7 @@ Data lives in **Cloud Firestore** and syncs in real time between everyone in the
 | **Undo deletes** | Deleting a chore, item, meal, plant, packing item, or wish happens straight away with a "Deleted · Undo" banner for 5 seconds (30 with VoiceOver or Switch Control) — no confirmation pop-ups. Trips (which take their packing list with them) and bulk clears still ask first |
 | **Filter by person** | Chores, Shopping and Meals have a filter button in the top bar ("All" or a member's name). Pick a person to see their items plus Everyone's; the button shows who you're filtered to |
 | **Who's on it, at a glance** | Every row shows the assigned person's initial in their colour ("J", "S", or "Jo"/"Je" if two names share a letter), or a two-person icon for Everyone — readable without telling colours apart |
-| **Photos** | Add up to 6 photos to a meal (the dish or a recipe card), a shopping item (the exact brand), a plant, or a Want: take one or pick from your library, tap to view full screen, delete from there. A small photo icon on the row shows which items have them. Photos are shrunk to about 1600 px and 300 KB and their location data is removed. Deleting an item deletes its photos once Undo is no longer offered. Adding needs a connection |
+| **Photos** | Add up to 6 photos to a meal (the dish or a recipe card), a shopping item (the exact brand), a plant, or a Want: take one or pick from your library, tap to view full screen, delete from there. A small photo icon on the row shows which items have them. Photos are shrunk to about 1600 px and 300 KB and their location data is removed. Deleting an item deletes its photos once Undo is no longer offered. Adding needs a connection. A household can store up to 200 photos (and the whole project 2,000), so one household can't use up everyone's space |
 | **Free / Premium plans** | **Behind `SUBSCRIPTIONS_ENABLED` in project.yml, off for now** (everything unlocked, nothing shown). When on, Free keeps Chores, Shopping, reminders, sharing and up to 2 people. Premium (Monthly $2, Yearly $20, Lifetime $40; StoreKit 2, Family Sharing) adds Meals, Garden, Trips, Wants, photos, voice entry and more people. One purchase covers the whole household: the buyer's phone records the plan on the household document. Locked tabs show a "See Plans" screen; Settings has a Premium section with plan status, Manage Subscription and Restore Purchases |
 | **Sign in with Apple** | Settings → Account offers Sign in with Apple above Google (App Store guideline 4.8). Like Google, it links the guest account in place, so the household stays. Deleting an Apple account confirms with Apple and revokes the app's access. On since the paid developer team (Dec 2026), with the Apple provider enabled in Firebase console (Services ID `com.householdapp.app.signin`, key `CB8JV89TL4`; see *Sign in with Apple switch* below). Tested end to end Dec 7 2026: sign-in, then Delete Account. Apple shares the email only the first time an Apple ID approves the app, so a later sign-in can show no email; that's expected |
 | **Settings layout** | Garmin-style: a profile row (you, and your sign-in), then groups of areas you tap into: **Household** (Household Members, Household Sharing), **Account** (Account, MapleHome Premium when plans are on), **App** (Notifications, Tabs, Appearance), **Data** (Your Data: counts and Delete All Data), **Support** (Help & Support, About). Each row shows an icon and a one-line summary or value |
@@ -66,6 +66,7 @@ HouseholdApp/
 ├── scripts/install-refresh-agent.sh  ← Installs/reloads that schedule correctly and verifies it
 ├── scripts/test-firestore-rules.py   ← Checks the deployed security rules with throwaway accounts and its own household
 ├── scripts/usage-dashboard.py       ← Local usage dashboard (quota meters, 30-day charts) + macOS alerts
+├── scripts/backfill-photo-counts.py  ← Sets each household's photo counter to its real photo count (report-only unless --write)
 ├── scripts/com.householdapp.usage-dashboard.plist  ← launchd: regenerates the dashboard hourly
 ├── docs/                               ← Public website on GitHub Pages: privacy.html, support.html, join.html (invite links)
 ├── PRODUCT.md / DESIGN.md             ← Impeccable design context: who it's for + the visual system
@@ -199,7 +200,7 @@ Each person uses their own device and their own (anonymous or Google) Firebase a
 - The household doc holds `memberIds` (Firebase Auth UIDs). Security rules only allow reads/writes when `request.auth.uid` is in that array.
 - Invite codes live at `/invites/{code} → householdId`. Only household members can create or rotate codes. Joining adds your UID to `memberIds` and records the code you presented under `joinCodes.<uid>`, which the rules check against the household's current code.
 - The Firebase project is on the free plan (20,000 writes a day). If that runs out, the server refuses writes until midnight Pacific; phones keep new edits locally and send them once writes are accepted again.
-- Photos are stored in Firestore too (`/households/{id}/photos`), because Cloud Storage needs the paid plan. The security rules cap them at 400 KB each and 2,000 across the whole project (800 MB, under the free plan's 1 GiB), enforced on the server through a counter at `/meta/photoUsage`, so photos can't use up the free plan.
+- Photos are stored in Firestore too (`/households/{id}/photos`), because Cloud Storage needs the paid plan. The security rules cap them at 400 KB each, 200 per household (counter at `/households/{id}/photoUsage/count`) and 2,000 across the whole project (800 MB, under the free plan's 1 GiB, counter at `/meta/photoUsage`), enforced on the server, so photos can't use up the free plan and one household can't take everyone's share.
 - On launch the app looks up the household your account already belongs to before creating one, so signing out and back in, or reinstalling, returns you to the same household.
 - Each store (`ChoreStore`, `ShoppingStore`, `MealStore`, `CategoryStore`) keeps a snapshot listener open, so remote edits appear immediately; Firestore's local cache keeps the app working offline.
 - Signing in with Google links the anonymous account, preserving the same UID (and therefore household membership) across reinstalls.
@@ -287,7 +288,7 @@ All documents are Codable Swift structs in `HouseholdApp/Firebase/`.
 | `ingredients` | [MealIngredient] | Each has `name`, `have` (on hand?), `addedToList` |
 | `isCompleted` / `completedAt` | Bool / Date? | Whether the meal was made |
 
-### Photos — `…/photos/{id}` and `/meta/photoUsage`
+### Photos — `…/photos/{id}`, `…/photoUsage/count` and `/meta/photoUsage`
 
 | Field | Type | Description |
 |---|---|---|
@@ -295,6 +296,8 @@ All documents are Codable Swift structs in `HouseholdApp/Firebase/`.
 | `createdAt` | Timestamp | Server time of upload |
 
 `/meta/photoUsage` holds `count` (photos across the whole project), `lastHousehold` and `lastPhoto`. Every photo add or delete must change `count` by exactly one in the same batch and name that photo; the rules refuse a `count` over 2,000.
+
+`/households/{id}/photoUsage/count` holds `count` (photos in that household) and `lastPhoto`, and moves the same way in the same batch, up to 200. It can only be deleted in the same batch as its household (`deleteHousehold` does), so it can't be reset to make room. **Rollout (Dec 2026):** the rules check it whenever it's sent but don't yet require it (`householdPhotoCountRequired()` returns `false`), so builds from before it keep working. Once both phones run a build that sends it: run `python3 scripts/backfill-photo-counts.py --write`, set that function to `true` and `HOUSEHOLD_COUNT_REQUIRED = True` in the test script, deploy, and run the rules test.
 
 ### CategoryDoc / CompletionLogDoc
 
@@ -310,10 +313,10 @@ Categories: `name`, `colorHex`, `iconName`, `sortOrder`. Completion logs: `chore
 - Household creation requires you to be the sole member and owner.
 - Joining requires presenting the household's **current** invite code (`joinCodes.<your uid>`), adding only yourself and removing nobody. Knowing a household's document ID isn't enough, and an old code stops working once it's changed.
 - Members can't change the owner, add other accounts, or remove anyone but themselves.
-- Photos: members only, at most 400 KB, never edited, and each add or delete must move the project-wide counter at `/meta/photoUsage` by exactly one in the same batch. The counter can't go above 2,000 or move without a matching photo.
+- Photos: members only, at most 400 KB, never edited, and each add or delete must move the project-wide counter at `/meta/photoUsage` by exactly one in the same batch. The counter can't go above 2,000 or move without a matching photo. The household's own counter (`photoUsage/count`, max 200) works the same way; it's required once the rollout above is finished.
 - **Size limits** on every document: at most 40 top-level fields, and caps per field (text length, list length, map size), e.g. titles 500 characters, notes 20,000, meal instructions 50,000, at most 10 photos and 50 assignees per item. Households: name 100, at most 20 members and 25 linked accounts. Unknown fields are still allowed, so a newer app version's fields don't break older rules. The limits are generous (roughly 10× the largest real data) and only stop scripted junk. `scripts/test-firestore-rules.py` keeps a copy in `LIMITS`; `--scan-existing` checks every stored document against them, read-only.
 - **Households per account:** creating a household must also add 1 to that account's counter at `/accountUsage/{uid}` in the same batch, and the rules refuse the 11th. The counter can't go down or be deleted, so deleting households doesn't reset it. Joining a household doesn't count.
-- `python3 scripts/test-firestore-rules.py` checks all of this against the deployed rules (56 checks, including photo limits and the 2,000 cap, size limits and the household cap; it creates and deletes its own household and guest accounts). Run it after every rules deploy. It also stops with a clear message if the daily write quota is used up, and fails if the last 24 hours of writes are far above normal (`--usage-only` runs just that check).
+- `python3 scripts/test-firestore-rules.py` checks all of this against the deployed rules (66 checks, including photo limits, the 200-per-household and 2,000 caps, size limits and the household cap; it creates and deletes its own household and guest accounts). Run it after every rules deploy. It also stops with a clear message if the daily write quota is used up, and fails if the last 24 hours of writes are far above normal (`--usage-only` runs just that check).
 - Invite codes can only be created by the household owner (same-batch creation) or an existing member (rotation), and only for the household's own current code — prevents invite forgery and spare codes.
 - Invites allow `get` by exact code only — `list` is denied, so codes can't be enumerated by querying the collection.
 - Every subcollection (`chores`, `categories`, `completions`, `shoppingItems`, `meals`, `savedMeals`, `trips`, `packingItems`, `gardenPlants`, `wishes`, `photos`) is member-only.

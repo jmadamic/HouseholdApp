@@ -13,7 +13,8 @@ Photos: it adds and deletes one photo of its own, so the project-wide photo
 counter at /meta/photoUsage ends where it started. To test the 2,000 cap it
 raises that counter to the cap with the Firebase CLI's admin login, tries to
 add a photo, and lowers it again; both are increments, so a phone adding or
-deleting a photo at the same moment is still counted correctly.
+deleting a photo at the same moment is still counted correctly. The
+per-household counter (cap 200) is tested on its own household only.
 
 There is no local emulator run because that needs Java; this talks to the
 real project with the app's own client key, exactly as the app does.
@@ -340,6 +341,10 @@ def join(token, uid, value, extra=None, mask_extra=()):
 # ── Photos: each add/delete must move /meta/photoUsage by exactly one ──────
 USAGE = f"{ROOT}/meta/photoUsage"
 PHOTO_CAP = 2000      # firestore.rules and PhotoStore.projectCap
+HOUSEHOLD_CAP = 200   # firestore.rules (photoUsage/count) and PhotoStore.householdCap
+# householdPhotoCountRequired() in firestore.rules: False while older builds
+# that don't move the household counter are still on phones.
+HOUSEHOLD_COUNT_REQUIRED = False
 photos_left = set()   # created by this run and not yet deleted
 
 
@@ -372,22 +377,39 @@ def photo_create(p, size=2000):
         "currentDocument": {"exists": False}}
 
 
+def household_usage():
+    return f"{ROOT}/households/{hid}/photoUsage/count"
+
+
 def usage_move(p, delta):
-    """What the app sends with each photo write (PhotoStore)."""
+    """The project counter step the app sends with each photo write (PhotoStore)."""
     return {"update": {"name": USAGE, "fields": {"lastHousehold": s(hid), "lastPhoto": s(p)}},
             "updateMask": {"fieldPaths": ["lastHousehold", "lastPhoto"]},
             "updateTransforms": [{"fieldPath": "count", "increment": {"integerValue": str(delta)}}]}
 
 
-def add_photo(token, p, size=2000, delta=1):
-    status = commit(token, [photo_create(p, size), usage_move(p, delta)])
+def household_move(p, delta):
+    """The household counter step the app sends with each photo write."""
+    return {"update": {"name": household_usage(), "fields": {"lastPhoto": s(p)}},
+            "updateMask": {"fieldPaths": ["lastPhoto"]},
+            "updateTransforms": [{"fieldPath": "count", "increment": {"integerValue": str(delta)}}]}
+
+
+def moves(p, delta, household_delta):
+    return [usage_move(p, delta)] + ([household_move(p, household_delta)] if household_delta else [])
+
+
+def add_photo(token, p, size=2000, delta=1, household_delta=None):
+    hd = delta if household_delta is None else household_delta
+    status = commit(token, [photo_create(p, size)] + moves(p, delta, hd))
     if status == 200:
         photos_left.add(p)
     return status
 
 
-def delete_photo(token, p, delta=-1):
-    writes = [{"delete": photo(p)}] + ([usage_move(p, delta)] if delta else [])
+def delete_photo(token, p, delta=-1, household_delta=None):
+    hd = delta if household_delta is None else household_delta
+    writes = [{"delete": photo(p)}] + (moves(p, delta, hd) if delta else [])
     status = commit(token, writes)
     if status == 200:
         photos_left.discard(p)
@@ -481,6 +503,26 @@ try:
         {"update": {"name": photo(pic), "fields": {"createdAt": {"timestampValue": "2026-02-01T00:00:00Z"}}},
          "updateMask": {"fieldPaths": ["createdAt"]}}]), 403)
     expect("member deletes a photo without uncounting it", delete_photo(joiner_token, pic, delta=0), 403)
+    # The household counter (per-household cap).
+    expect("member counts a photo as two in the household",
+           add_photo(joiner_token, new_photo_id(), household_delta=2), 403)
+    expect("member lowers the household counter without deleting a photo",
+           commit(joiner_token, [household_move(pic, -1)]), 403)
+    expect("member resets the household counter", commit(joiner_token, [
+        {"update": {"name": household_usage(), "fields": {"count": {"integerValue": "0"},
+                                                          "lastPhoto": s(pic)}}}]), 403)
+    expect("member deletes the household counter", commit(joiner_token, [{"delete": household_usage()}]), 403)
+    expect("owner reads the household counter", call(f"{BASE}/households/{hid}/photoUsage/count",
+                                                        token=owner_token)[0], 200)
+    old = new_photo_id()
+    if HOUSEHOLD_COUNT_REQUIRED:
+        expect("older build adds a photo without the household counter",
+               add_photo(joiner_token, old, household_delta=0), 403)
+    else:
+        expect("older build adds a photo without the household counter (allowed for now)",
+               add_photo(joiner_token, old, household_delta=0), 200)
+        expect("older build deletes it without the household counter (allowed for now)",
+               delete_photo(joiner_token, old, household_delta=0), 200)
     expect("member deletes the photo, uncounting it", delete_photo(joiner_token, pic), 200)
     # The cap: with the Firebase CLI's admin login (which bypasses the rules),
     # raise the counter to 2,000, try to add, then lower it again. Increments,
@@ -500,6 +542,16 @@ try:
                        add_photo(joiner_token, new_photo_id()), 403)
             finally:
                 expect("cap check: counter restored", bump(-gap), 200)
+        # Household cap: this run's own household, so the counter can be set.
+        def set_household_count(n):
+            return commit(admin, [{"update": {"name": household_usage(), "fields": {
+                "count": {"integerValue": str(n)}, "lastPhoto": s("captest")}}}])
+        if set_household_count(HOUSEHOLD_CAP) == 200:
+            try:
+                expect(f"member adds a photo when the household has {HOUSEHOLD_CAP}",
+                       add_photo(joiner_token, new_photo_id()), 403)
+            finally:
+                expect("household cap check: counter restored", set_household_count(0), 200)
     else:
         print("skip         photo cap: Firebase CLI not logged in (run `firebase login`)")
 
@@ -564,8 +616,12 @@ finally:
     if not quota_exhausted:
         for p in list(photos_left):   # only if a delete check above failed
             expect(f"cleanup: owner deletes leftover photo {p}", delete_photo(owner_token, p), 200)
-        expect("cleanup: owner deletes invite + household", commit(owner_token, [
-            {"delete": invite(code)}, {"delete": household}]), 200)
+        expect("cleanup: owner deletes invite + household + its photo counter", commit(owner_token, [
+            {"delete": invite(code)}, {"delete": household_usage()}, {"delete": household}]), 200)
+        check_admin = admin_token()
+        if check_admin:
+            expect("cleanup: household photo counter is gone",
+                   call(f"{BASE}/households/{hid}/photoUsage/count", token=check_admin)[0], 404)
         expect("cleanup: household is gone",
                call(f"{BASE}/households/{hid}", token=owner_token)[0] in (403, 404), True)
     cleanup_admin = admin_token()

@@ -337,6 +337,8 @@ def delete_household(hid):
                     {"fieldPath": "count", "increment": {"integerValue": "-1"}}]}})
             call(commit, {"writes": writes})
             deleted += 1
+    # The household's own photo counter (the app deletes it with the household).
+    call(f"{DOCS}/households/{hid}/photoUsage/count", method="DELETE")
     invites = call(f"{DOCS}:runQuery", {"structuredQuery": {"from": [{"collectionId": "invites"}], "where": {
         "fieldFilter": {"field": {"fieldPath": "householdId"}, "op": "EQUAL", "value": {"stringValue": hid}}}}})
     for r in invites:

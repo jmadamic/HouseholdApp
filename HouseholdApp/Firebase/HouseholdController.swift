@@ -341,9 +341,12 @@ final class HouseholdController: ObservableObject {
             }
         }
 
-        // Delete invite + household in one batch.
+        // Delete invite + household in one batch. The household photo counter
+        // goes in the same batch: the rules let it be deleted only together
+        // with the household, so it can't be reset to make room.
         let batch = db.batch()
         batch.deleteDocument(db.collection("invites").document(inviteCode))
+        batch.deleteDocument(PhotoStore.householdUsageRef(id))
         batch.deleteDocument(householdRef)
         try await batch.commit()
     }

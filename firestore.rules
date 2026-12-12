@@ -203,18 +203,71 @@ service cloud.firestore {
       // paid plan). They're immutable JPEGs of at most 400 KB, and every add
       // or delete must move the project-wide counter at /meta/photoUsage by
       // exactly one, naming this photo, in the same batch. The counter's own
-      // rules cap it, so photos can never fill the free plan's 1 GiB.
+      // rules cap it, so photos can never fill the free plan's 1 GiB. Each
+      // add or delete also moves this household's counter (photoUsage/count
+      // below, capped at 200), so one household can't use up everyone's
+      // photos; requiring that step is switched on by
+      // householdPhotoCountRequired() once every phone runs a build that
+      // sends it.
       match /photos/{photoId} {
         allow read: if isMember(householdId);
         allow create: if isMember(householdId) &&
                          request.resource.data.keys().hasOnly(['jpeg', 'createdAt']) &&
                          request.resource.data.jpeg is bytes &&
                          request.resource.data.jpeg.size() <= 400000 &&
-                         usageMovesFor(householdId, photoId, 1);
+                         usageMovesFor(householdId, photoId, 1) &&
+                         (!householdPhotoCountRequired() ||
+                          householdUsageMovesFor(householdId, photoId, 1));
         allow delete: if isMember(householdId) &&
-                         usageMovesFor(householdId, photoId, -1);
+                         usageMovesFor(householdId, photoId, -1) &&
+                         (!householdPhotoCountRequired() ||
+                          householdUsageMovesFor(householdId, photoId, -1));
         allow update: if false;
       }
+
+      // ── households/{id}/photoUsage/count ─────────────────────────────────
+      // { count, lastPhoto }: how many photos this household has, and which
+      // one the latest change was. Like the project counter: up by one only
+      // when that photo is created in the same batch (never above 200), down
+      // by one only when it's deleted. It can only be deleted together with
+      // the household itself, so it can't be reset to make room.
+      match /photoUsage/{docId} {
+        allow read: if isMember(householdId);
+        allow create, update: if docId == 'count' && isMember(householdId) &&
+          request.resource.data.keys().hasOnly(['count', 'lastPhoto']) &&
+          request.resource.data.lastPhoto is string &&
+          request.resource.data.lastPhoto.matches('[A-Za-z0-9_-]+') &&
+          ((request.resource.data.count == householdCountBefore(householdId) + 1 &&
+            request.resource.data.count <= 200 &&
+            !exists(photoPath(householdId, request.resource.data.lastPhoto)) &&
+            existsAfter(photoPath(householdId, request.resource.data.lastPhoto))) ||
+           (request.resource.data.count == householdCountBefore(householdId) - 1 &&
+            exists(photoPath(householdId, request.resource.data.lastPhoto)) &&
+            !existsAfter(photoPath(householdId, request.resource.data.lastPhoto))));
+        allow delete: if isMember(householdId) &&
+          !existsAfter(/databases/$(database)/documents/households/$(householdId));
+      }
+    }
+
+    // Stage switch for the per-household photo cap (Dec 2026). false: phones
+    // may send the household counter step (and it's checked when they do),
+    // but photos without it are still accepted, so older builds keep
+    // working. true: every photo add/delete must move it. Flip only after
+    // every phone runs the build that sends it, and right after running
+    // scripts/backfill-photo-counts.py; keep HOUSEHOLD_COUNT_REQUIRED in
+    // scripts/test-firestore-rules.py in step.
+    function householdPhotoCountRequired() {
+      return false;
+    }
+    function householdUsagePath(h) {
+      return /databases/$(database)/documents/households/$(h)/photoUsage/count;
+    }
+    function householdCountBefore(h) {
+      return exists(householdUsagePath(h)) ? get(householdUsagePath(h)).data.count : 0;
+    }
+    function householdUsageMovesFor(h, p, delta) {
+      let after = getAfter(householdUsagePath(h)).data;
+      return after.lastPhoto == p && after.count == householdCountBefore(h) + delta;
     }
 
     // ── meta/photoUsage ────────────────────────────────────────────────────
