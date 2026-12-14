@@ -1,0 +1,150 @@
+# MapleHome — App Store listing draft
+
+Draft for App Store Connect. Character limits are Apple's; counts are in brackets.
+Nothing here claims users, reviews or press the app doesn't have.
+
+---
+
+## App name  (max 30)
+
+**MapleHome: Household Planner**  [28]
+
+Fallback if "MapleHome" is taken: **MapleHome – Chores & Lists** [26]
+
+## Subtitle  (max 30)
+
+**Chores, lists & meals, shared**  [29]
+
+## Promotional text  (max 170, can be changed any time without review)
+
+> One shared place for the chores, shopping and meal plans of everyone you live with. Changes show on every phone in seconds. Free, no ads, no tracking.  [150]
+
+## Keywords  (max 100, comma-separated, no spaces needed; don't repeat words from the name)
+
+```
+chores,chore chart,shopping list,grocery,meal planner,family,roommates,to do,garden,packing,shared
+```
+[98]
+
+## Category
+
+- Primary: **Productivity**
+- Secondary: **Lifestyle**
+
+## Description  (max 4,000)
+
+```
+Run the house together.
+
+MapleHome is one shared place for the jobs, lists and plans of everyone you live with. Add something on your phone and it's on theirs in seconds, so nobody has to keep the list in their head.
+
+CHORES
+• Repeating chores come back on their own: daily, weekly, monthly, "every 6 months" or "the third Tuesday of every month"
+• Assign a chore to one person, a few, or everyone
+• Colour-coded categories and due dates, with overdue and today at the top
+• Swipe to finish, with a history of who did what
+
+SHOPPING
+• One list everyone adds to, sorted by store or by type
+• Add a "need by" date and a photo of the exact brand
+• Items you're already growing in the garden are flagged before you buy them
+
+MEALS
+• Plan the week by day and meal, with who's cooking
+• Missing ingredients go straight onto the shopping list, linked back to the meal
+• Save favourite meals and plan them again in one tap
+• Plan a whole week in a spreadsheet and import it
+
+AND MORE
+• Garden: what you've planted and when it'll be ready to harvest
+• Trips: packing lists by section, with trip meals feeding the food list
+• Wants: research big purchases together, with must-haves, nice-to-haves and notes
+
+QUICK TO USE
+• Tap the mic and just say it: "we need milk and eggs" or "take out the garbage every Tuesday"
+• Reminders for chores, shopping, harvests, trips and meals, set per phone
+• Filter any list to one person
+• Works offline; changes sync when you're back online
+• Undo any delete
+
+EASY TO SHARE
+• Invite the people you live with by link or code. Kids count too: anyone can be on the list without having the app
+• Start straight away with no account. Sign in with Apple or Google any time to keep your household if you change phones
+
+PRIVATE BY DESIGN
+• Free, with no ads and no tracking
+• Your household's data is visible only to its members
+• Delete your account and data from inside the app at any time
+
+Built to be accessible, with VoiceOver labels, high-contrast colours, Dynamic Type and Reduce Motion support.
+```
+
+## URLs
+
+- Support URL: https://jmadamic.github.io/HouseholdApp/support.html
+- Privacy Policy URL: https://jmadamic.github.io/HouseholdApp/privacy.html
+- Marketing URL (optional): https://jmadamic.github.io/HouseholdApp/
+
+## Price and availability
+
+- Price: Free
+- In-app purchases: none (Premium is built but switched off)
+
+---
+
+## App Privacy questionnaire (matches PrivacyInfo.xcprivacy and docs/privacy.html)
+
+Data collected — all **linked to the user**, used only for **App Functionality**, **not used for tracking**:
+
+| Apple category | What it is in MapleHome |
+|---|---|
+| Contact Info → Email Address | Only if the person signs in with Apple or Google; shown to their household |
+| Contact Info → Name | Household member names the household types in |
+| Identifiers → User ID | Firebase account ID (anonymous until sign-in) |
+| User Content → Photos or Videos | Photos attached to meals, shopping items, plants and Wants |
+| User Content → Other User Content | Chores, lists, meals, notes and everything else in the household |
+
+Not collected: location, contacts, health, financial info, browsing/search history, usage data, diagnostics, advertising data.
+"Do you or your third-party partners use data for tracking?" → **No**.
+
+## Age rating answers
+
+All "None" / "No": no violence, mature themes, gambling, contests, unrestricted web access, or medical content.
+User-generated content is shared only inside a household the person was invited to, not publicly.
+Expected rating: **4+**.
+
+---
+
+## App Review notes  (App Review Information → Notes)
+
+```
+Thank you for reviewing MapleHome.
+
+NO LOGIN NEEDED
+The app needs no account. On first launch it shows a short setup: tap "Get Started", then "Start a new household", enter any names, then Continue through the invite and tab screens. Behind the scenes the app uses an anonymous Firebase account, so everything works without signing in.
+
+SIGN-IN IS OPTIONAL
+Settings → Account offers Sign in with Apple and Sign in with Google. Signing in links the anonymous account so the household is kept if the user changes phones; nothing requires it.
+
+ACCOUNT DELETION (Guideline 5.1.1(v))
+Settings → Account → Delete Account. It deletes the account, any household where it is the only member (including photos), removes it from shared households, revokes Sign in with Apple / Google access, and clears the phone. The app then returns to first-time setup.
+
+SHARING
+Households are private. Others join with an invite code or link from Settings → Household Sharing. Joining needs a code from another device, so it can't be tried with one device. Creating a household and using every feature works on one device.
+
+PERMISSIONS (each asked only when the feature is used)
+• Notifications: local reminders only (no push)
+• Camera: taking a photo to attach to an item (choosing from the library uses the system photo picker, which needs no permission)
+• Microphone / Speech Recognition: optional voice entry (the mic button on each tab)
+
+OTHER
+• No in-app purchases, ads or tracking.
+• Data is stored in Google Firebase (Firestore and Auth), visible only to members of the household.
+• Uses only standard HTTPS encryption (ITSAppUsesNonExemptEncryption = NO).
+
+Contact: [your name, phone and email go in the App Review contact fields]
+```
+
+## Sign-in information (App Review Information)
+
+Leave **"Sign-in required"** unchecked; no demo account is needed.
