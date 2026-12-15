@@ -255,9 +255,10 @@ service cloud.firestore {
     // working. true: every photo add/delete must move it. Flip only after
     // every phone runs the build that sends it, and right after running
     // scripts/backfill-photo-counts.py; keep HOUSEHOLD_COUNT_REQUIRED in
-    // scripts/test-firestore-rules.py in step.
+    // scripts/test-firestore-rules.py in step. Switched on Dec 14 2026, once
+    // both phones ran 2.4 (4) and the backfill found 0 photos to count.
     function householdPhotoCountRequired() {
-      return false;
+      return true;
     }
     function householdUsagePath(h) {
       return /databases/$(database)/documents/households/$(h)/photoUsage/count;
