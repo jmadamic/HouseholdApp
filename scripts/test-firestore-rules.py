@@ -342,9 +342,9 @@ def join(token, uid, value, extra=None, mask_extra=()):
 USAGE = f"{ROOT}/meta/photoUsage"
 PHOTO_CAP = 2000      # firestore.rules and PhotoStore.projectCap
 HOUSEHOLD_CAP = 200   # firestore.rules (photoUsage/count) and PhotoStore.householdCap
-# householdPhotoCountRequired() in firestore.rules: False while older builds
-# that don't move the household counter are still on phones.
-HOUSEHOLD_COUNT_REQUIRED = False
+# householdPhotoCountRequired() in firestore.rules: True since Dec 14 2026
+# (it was False while older builds that don't move it were on phones).
+HOUSEHOLD_COUNT_REQUIRED = True
 photos_left = set()   # created by this run and not yet deleted
 
 
