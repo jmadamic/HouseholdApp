@@ -2,6 +2,12 @@
 
 Draft for App Store Connect. Character limits are Apple's; counts are in brackets.
 Nothing here claims users, reviews or press the app doesn't have.
+Screenshots: `appstore-screenshots/` (iphone-6.3 and ipad-13 are the uploaded sets).
+
+**App Store Connect state (Dec 17 2026):** version record 2.4 (renamed from 1.0 to match the build), Free,
+147 countries: the EU is left out until the trader status is declared, and China mainland until its
+security assessment and AI-content (AIGC) filings are done. Not offered on Mac or Vision Pro (no App Attest there,
+and Firestore App Check is enforced). App Privacy published. Build 2.4 (4) uploaded.
 
 ---
 
