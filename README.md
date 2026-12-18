@@ -70,6 +70,7 @@ HouseholdApp/
 ├── scripts/com.householdapp.usage-dashboard.plist  ← launchd: regenerates the dashboard hourly
 ├── docs/                               ← Public website on GitHub Pages: privacy.html, support.html, join.html (invite links)
 ├── appstore-listing.md               ← App Store Connect draft: name, subtitle, keywords, description, privacy + age-rating answers, App Review notes
+├── appstore-screenshots/             ← App Store screenshots from the demo household: iphone-6.9 (originals), iphone-6.3 + ipad-13 (uploaded)
 ├── PRODUCT.md / DESIGN.md             ← Impeccable design context: who it's for + the visual system
 ├── .impeccable/design.json             ← DESIGN.md sidecar (component snippets, tonal ramps)
 ├── .claude/skills/impeccable/          ← Impeccable design skill for Claude Code (/impeccable …)
