@@ -180,6 +180,8 @@ final class UpkeepTests: XCTestCase {
         let ca = Locale(identifier: "en_CA"), fr = Locale(identifier: "fr_FR")
         XCTAssertEqual(Money.parse("$1,284.50", locale: ca), 1284.5)
         XCTAssertEqual(Money.parse("84,50", locale: fr), 84.5)
+        XCTAssertEqual(Money.editable(52.3, locale: ca), "52.30")
+        XCTAssertEqual(Money.editable(1260, locale: ca), "1260")
         XCTAssertNil(Money.parse("", locale: ca))
     }
 

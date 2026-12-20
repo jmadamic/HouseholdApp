@@ -39,9 +39,12 @@ enum Money {
         return value.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
     }
 
-    /// For a text field: no symbol or grouping.
-    static func editable(_ value: Double?) -> String {
-        value.map { $0.formatted(.number.grouping(.never).precision(.fractionLength(0...2))) } ?? ""
+    /// For a text field: "60" or "52.30", no symbol or grouping.
+    static func editable(_ value: Double?, locale: Locale = .current) -> String {
+        value.map {
+            let digits = $0 == $0.rounded() ? 0 : 2
+            return $0.formatted(.number.grouping(.never).precision(.fractionLength(digits)).locale(locale))
+        } ?? ""
     }
 }
 
