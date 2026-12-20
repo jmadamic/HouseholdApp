@@ -35,6 +35,7 @@ struct SettingsView: View {
     @EnvironmentObject private var mealStore:     MealStore
     @EnvironmentObject private var tripStore:     TripStore
     @EnvironmentObject private var wishStore:     WishStore
+    @EnvironmentObject private var upkeepStore:   UpkeepStore
 
     var body: some View {
         NavigationStack {
@@ -155,7 +156,7 @@ struct SettingsView: View {
 
     private var itemCount: Int {
         choreStore.chores.count + shoppingStore.items.count + mealStore.meals.count
-            + tripStore.trips.count + wishStore.wishes.count
+            + tripStore.trips.count + wishStore.wishes.count + upkeepStore.items.count
     }
 }
 
@@ -684,7 +685,7 @@ private struct PremiumSettingsPage: View {
         if subscriptions.ownEntitlement != nil {
             return "Your Premium is shared with everyone in this household."
         }
-        return "Free includes Chores, Shopping, reminders and up to \(PremiumFeature.freeMemberLimit) people. Premium adds Meals, Garden, Trips, Wants, photos, voice and more people, for the whole household."
+        return "Free includes Chores, Shopping, reminders and up to \(PremiumFeature.freeMemberLimit) people. Premium adds Meals, Garden, Trips, Wants, Upkeep, photos, voice and more people, for the whole household."
     }
 
     private var purchaseErrorBinding: Binding<Bool> {
@@ -729,6 +730,7 @@ private struct DataSettingsPage: View {
     @EnvironmentObject private var packingStore:   PackingStore
     @EnvironmentObject private var gardenStore:    GardenStore
     @EnvironmentObject private var wishStore:      WishStore
+    @EnvironmentObject private var upkeepStore:    UpkeepStore
 
     @State private var showingDeleteAlert = false
 
@@ -741,12 +743,14 @@ private struct DataSettingsPage: View {
                 LabeledContent("Trips",       value: "\(tripStore.trips.count)")
                 LabeledContent("Garden",      value: "\(gardenStore.plants.count)")
                 LabeledContent("Wants",       value: "\(wishStore.wishes.count)")
+                LabeledContent("Upkeep",      value: "\(upkeepStore.items.count)")
+                LabeledContent("Service records", value: "\(upkeepStore.records.count)")
                 LabeledContent("Completed",   value: "\(choreStore.chores.filter(\.isCompleted).count)")
                 LabeledContent("Purchased",   value: "\(shoppingStore.items.filter(\.isPurchased).count)")
             } header: {
                 Text("In This Household")
             } footer: {
-                Text("Completed chores, bought items, past meals and ended trips are cleared automatically after about a week.")
+                Text("Completed chores, bought items, past meals and ended trips are cleared automatically after about a week. Service records are kept.")
             }
 
             Section {
@@ -763,12 +767,14 @@ private struct DataSettingsPage: View {
             Button("Delete Everything", role: .destructive, action: deleteAll)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This permanently deletes every chore, shopping item, meal, saved meal, trip, packing list, garden plant and Want, for everyone in the household. It can't be undone.")
+            Text("This permanently deletes every chore, shopping item, meal, saved meal, trip, packing list, garden plant, Want, and Upkeep item with its service history, for everyone in the household. It can't be undone.")
         }
     }
 
     private func deleteAll() {
         guard let hid = householdCtrl.household?.id else { return }
+        // First: it also deletes each item's tasks.
+        upkeepStore.items.forEach   { upkeepStore.delete($0, chores: choreStore, householdId: hid) }
         choreStore.chores.forEach   { choreStore.delete($0,    householdId: hid) }
         shoppingStore.items.forEach { shoppingStore.delete($0, householdId: hid) }
         mealStore.meals.forEach     { mealStore.delete($0,     householdId: hid) }

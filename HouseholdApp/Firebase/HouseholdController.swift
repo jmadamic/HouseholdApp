@@ -350,7 +350,8 @@ final class HouseholdController: ObservableObject {
         // and anything missed here is orphaned forever once the household
         // doc (and with it, all member access) is gone.
         let subcollections = ["chores", "categories", "completions",
-                              "shoppingItems", "meals", "trips", "packingItems", "savedMeals", "gardenPlants", "wishes"]
+                              "shoppingItems", "meals", "trips", "packingItems", "savedMeals", "gardenPlants", "wishes",
+                              "upkeepItems", "serviceRecords"]
 
         // Photos go one batch each, because the rules make every photo delete
         // also step the project-wide photo counter down (see PhotoStore).
@@ -359,9 +360,12 @@ final class HouseholdController: ObservableObject {
         // Delete all subcollection documents first (Firestore doesn't cascade).
         for sub in subcollections {
             let docs = try await householdRef.collection(sub).getDocuments()
-            if !docs.documents.isEmpty {
+            // 400 at a time: a batch holds at most 500, and service records
+            // and completions are kept for years.
+            for start in stride(from: 0, to: docs.documents.count, by: 400) {
                 let batch = db.batch()
-                docs.documents.forEach { batch.deleteDocument($0.reference) }
+                docs.documents[start..<min(start + 400, docs.documents.count)]
+                    .forEach { batch.deleteDocument($0.reference) }
                 try await batch.commit()
             }
         }

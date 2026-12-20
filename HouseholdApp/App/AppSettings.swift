@@ -29,7 +29,7 @@ enum NotifChoreFilter: String, CaseIterable, Identifiable {
 /// Each kind of dated thing the app can remind about. Settings are
 /// device-local UserDefaults keys, so each phone chooses its own.
 enum NotifCategory: String, CaseIterable, Identifiable {
-    case chores, shopping, garden, trips, meals
+    case chores, shopping, garden, trips, meals, upkeep
 
     var id: String { rawValue }
 
@@ -40,6 +40,7 @@ enum NotifCategory: String, CaseIterable, Identifiable {
         case .garden:   return "Garden Harvests"
         case .trips:    return "Trips"
         case .meals:    return "Meals"
+        case .upkeep:   return "Upkeep"
         }
     }
 
@@ -50,6 +51,7 @@ enum NotifCategory: String, CaseIterable, Identifiable {
         case .garden:   return AppTab.garden.icon
         case .trips:    return AppTab.packing.icon
         case .meals:    return AppTab.meals.icon
+        case .upkeep:   return AppTab.upkeep.icon
         }
     }
 
@@ -60,6 +62,7 @@ enum NotifCategory: String, CaseIterable, Identifiable {
         case .garden:   return "On the ready day"
         case .trips:    return "On the day it starts"
         case .meals:    return "On the day"
+        case .upkeep:   return "On the due day"
         }
     }
 
@@ -70,6 +73,7 @@ enum NotifCategory: String, CaseIterable, Identifiable {
         case .garden:   return "For each expected harvest."
         case .trips:    return "Includes how many items are still left to pack. A trip can have its own reminders: edit the trip and choose Custom."
         case .meals:    return "Includes how many ingredients you still need."
+        case .upkeep:   return "For Upkeep tasks. Also reminds you 30 and 7 days before a warranty ends, 3 days before a return deadline, and once a month to update a vehicle's odometer."
         }
     }
 
@@ -112,6 +116,7 @@ enum NotifCategory: String, CaseIterable, Identifiable {
             case .garden:            (on, onDay, ahead) = (wasOn, true, 0)
             case .trips:             (on, onDay, ahead) = (wasOn, false, 1)
             case .meals:             (on, onDay, ahead) = (false, true, 0)
+            case .upkeep:            (on, onDay, ahead) = (wasOn, true, 7)
             }
             defaults[c.onKey] = on
             defaults[c.dayOfKey] = onDay
@@ -200,8 +205,9 @@ class AppSettings: ObservableObject {
                 order.append(tab)
             }
         }
+        // A tab added in an update goes before Settings if that's last.
         for tab in AppTab.allCases where !order.contains(tab) {
-            order.append(tab)
+            if order.last == .settings { order.insert(tab, at: order.count - 1) } else { order.append(tab) }
         }
         return order
     }

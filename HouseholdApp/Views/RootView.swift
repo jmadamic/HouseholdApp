@@ -8,7 +8,7 @@ import SwiftUI
 /// Every tab in the app. Raw values are stored in UserDefaults (tab order,
 /// selected tab) — do not rename existing cases.
 enum AppTab: String, CaseIterable, Identifiable, Codable {
-    case chores, shopping, meals, garden, packing, wishes, settings
+    case chores, shopping, meals, garden, packing, wishes, upkeep, settings
 
     var id: String { rawValue }
 
@@ -20,6 +20,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .garden:   return "Garden"
         case .packing:  return "Trips"   // raw value stays "packing" (persisted)
         case .wishes:   return "Wants"   // raw value stays "wishes" (persisted)
+        case .upkeep:   return "Upkeep"
         case .settings: return "Settings"
         }
     }
@@ -33,6 +34,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .garden:   return "What's planted and when it's ready"
         case .packing:  return "Upcoming trips and what to pack"
         case .wishes:   return "Things you're shopping around for, with notes"
+        case .upkeep:   return "Service history and warranties for cars, the house and appliances"
         case .settings: return "Always shown"
         }
     }
@@ -45,6 +47,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .garden:   return "leaf.fill"
         case .packing:  return "suitcase.rolling.fill"
         case .wishes:   return "sparkles"
+        case .upkeep:   return "wrench.and.screwdriver.fill"
         case .settings: return "gearshape.fill"
         }
     }
@@ -60,6 +63,11 @@ final class TabRouter: ObservableObject {
     }
     /// Meal ID the Meals tab should open on next appearance.
     @Published var mealToOpen: String? = nil
+    /// Upkeep item the Upkeep tab should open.
+    @Published var upkeepItemToOpen: String? = nil
+    /// An upkeep task being finished. RootView shows the log sheet for it, so
+    /// every list that can check it off (Chores, Garden, Trips) shares one.
+    @Published var taskToLog: ChoreDoc? = nil
 
     init() {
         selectedTab = UserDefaults.standard.string(forKey: "selectedTabId") ?? AppTab.chores.rawValue
@@ -68,6 +76,11 @@ final class TabRouter: ObservableObject {
     func openMeal(_ id: String) {
         mealToOpen = id
         selectedTab = AppTab.meals.rawValue
+    }
+
+    func openUpkeepItem(_ id: String) {
+        upkeepItemToOpen = id
+        selectedTab = AppTab.upkeep.rawValue
     }
 }
 
@@ -207,6 +220,9 @@ struct RootView: View {
                 ScrollableTabBar(selected: selected)
             }
         }
+        .sheet(item: $router.taskToLog) { chore in
+            if let itemId = chore.upkeepItemId { LogServiceView(itemId: itemId, chore: chore) }
+        }
         .onChange(of: router.selectedTab) { old, _ in
             if let tab = AppTab(rawValue: old) { visitedTabs.insert(tab) }
         }
@@ -236,6 +252,7 @@ struct RootView: View {
         case .garden:   GardenView()
         case .packing:  PackingListView()
         case .wishes:   WishListView()
+        case .upkeep:   UpkeepListView()
         case .settings: SettingsView()
         }
     }

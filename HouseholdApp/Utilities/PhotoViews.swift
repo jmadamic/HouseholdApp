@@ -180,7 +180,12 @@ struct PhotoSection: View {
     @ViewBuilder
     private var rowContent: some View {
         if draft.ids.isEmpty && !draft.isUploading {
-            addMenu { Label("Add Photo", systemImage: "camera") }
+            addMenu {
+                Label("Add Photo", systemImage: "camera")
+                    // A Menu only takes taps on its label: fill the row.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {

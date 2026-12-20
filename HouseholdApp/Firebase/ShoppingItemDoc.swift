@@ -23,6 +23,8 @@ struct ShoppingItemDoc: Codable, Identifiable {
     /// Optional + defaulted so pre-meal documents and call sites are unaffected.
     var mealId: String? = nil
     var mealName: String? = nil
+    /// Set when it's for something in Upkeep (an oil filter for the car).
+    var upkeepItemId: String? = nil
     /// Optional "need by" deadline — some items must be picked up by a
     /// certain date (a cake before the party). Drives local reminders for
     /// whoever the item is assigned to. Optional + defaulted, no migration.

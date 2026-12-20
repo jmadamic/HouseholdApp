@@ -76,7 +76,21 @@ final class ChoreStore: ObservableObject {
             updated.completedAt = Date()
         }
 
-        // Log completion
+        logCompletion(of: chore, byMemberIndex: memberIndex, householdId: householdId)
+        save(updated, householdId: householdId)
+    }
+
+    /// An upkeep task finished through LogServiceView: `next` is the task
+    /// with its new due date (UpkeepSchedule.advanced).
+    func finishUpkeep(_ chore: ChoreDoc, next: ChoreDoc, byMemberIndex memberIndex: Int, householdId: String) {
+        var updated = next
+        if updated.isCompleted { updated.completedByMembers = [memberIndex] }
+        logCompletion(of: chore, byMemberIndex: memberIndex, householdId: householdId)
+        save(updated, householdId: householdId)
+    }
+
+    private func logCompletion(of chore: ChoreDoc, byMemberIndex memberIndex: Int, householdId: String) {
+        guard !householdId.isEmpty else { return }
         let log = CompletionLogDoc(
             id: UUID().uuidString,
             choreId: chore.id,
@@ -87,8 +101,6 @@ final class ChoreStore: ObservableObject {
             .collection("completions").document(log.id)
         do { try logRef.setData(from: log) }
         catch { errorMessage = "Couldn't save: \(error.localizedDescription)" }
-
-        save(updated, householdId: householdId)
     }
 
     func markIncomplete(_ chore: ChoreDoc, householdId: String) {

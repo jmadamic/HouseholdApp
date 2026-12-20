@@ -23,6 +23,8 @@ struct WishDetailView: View {
     @State private var newCriterionMustHave = true
     @State private var newLink        = ""
     @State private var shoppingPrefill: ShoppingItemDoc? = nil
+    @State private var upkeepPrefill: UpkeepItemDoc? = nil
+    @EnvironmentObject private var router: TabRouter
     @StateObject private var photos = PhotoDraft()
 
     private var householdId: String { householdCtrl.household?.id ?? "" }
@@ -55,6 +57,15 @@ struct WishDetailView: View {
                 } label: {
                     Label("Add to Shopping List", systemImage: "cart.badge.plus")
                         .foregroundStyle(.blue)
+                }
+                if current.statusEnum == .got {
+                    Button {
+                        upkeepPrefill = UpkeepItemDoc(
+                            id: UUID().uuidString, name: current.nameSafe, kind: UpkeepKind.other.rawValue,
+                            purchaseDate: Calendar.current.startOfDay(for: .now), createdAt: Date())
+                    } label: {
+                        Label("Track It and Its Warranty", systemImage: AppTab.upkeep.icon)
+                    }
                 }
             } footer: {
                 if let budget = current.budget, !budget.isEmpty {
@@ -170,6 +181,9 @@ struct WishDetailView: View {
         }
         .sheet(item: $shoppingPrefill) { draft in
             ShoppingFormView(item: draft, isPrefilledDraft: true)
+        }
+        .sheet(item: $upkeepPrefill) { draft in
+            UpkeepItemFormView(item: draft, isPrefilledDraft: true) { router.openUpkeepItem($0) }
         }
     }
 

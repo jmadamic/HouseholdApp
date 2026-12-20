@@ -22,22 +22,24 @@ Data lives in **Cloud Firestore** and syncs in real time between everyone in the
 | **My Meals library** | Save any meal for repeated use, then plan it again with one tap (prefills ingredients, recipe, instructions). Share a meal — full details as text — via the standard share sheet |
 | **Garden** | Track what you're growing with multiple harvests per plant, each with its own date and amount ("2 zucchinis", "some raspberries") — or mark herbs as "always ready" to pick as needed. Shopping-list items matching a crop that's ready (or close) show a "Growing" hint with the expected amount so you can hold off buying, and the add-item form has a "See what's ready soon" browser listing everything ripening in the next two weeks. Swipe right (or use the button in the edit form) to mark any plant **done for the season**, even always-ready herbs or ones with harvests left; it moves to Done and is deleted a week later (swipe right again to undo). Gardening chores appear in both the Chores tab and the Garden tab |
 | **Wants** (was Wants) | A collaborative wishlist for things you're researching (a new bed, a dishwasher). Track must-haves vs nice-to-haves, dated research notes attributed to whoever wrote them (you can edit your own), and links. When you decide, "Add to Shopping List" prefills a shopping item from what you've gathered |
+| **Upkeep** | A service log for cars, the furnace, water heater, softener, washer, dryer and anything else you look after or that's under warranty. Each item keeps its make/model/serial (VIN), purchase, warranty and return deadline, photos, and a **service history**: what was done, when, by whom, at what odometer reading, what it cost, with the receipt photo. **Tasks** repeat by date, by distance, or whichever comes first ("every 8,000 km or 6 months"), start from suggested jobs for that kind of item, and **show in Chores** with the item's badge; checking one off anywhere opens a prefilled log sheet, and Save adds the history entry and sets the next one. Between odometer readings the app estimates from your driving so far, and asks for a new one after 30 days. A task's parts go **on the Shopping list** in one tap, linked to the item. "Due Soon" gathers overdue tasks, ending warranties and return deadlines. Items you no longer own can be archived with their history. A Want marked "Got it" offers to start tracking it here |
+| **Service history export** | Upkeep → an item → Export History (or the "…" menu for everything): a **PDF** to hand to a buyer, or a **spreadsheet** (CSV). Choose whether to include job costs, the VIN/serial and receipt photos; what you paid for the item is left out unless you turn it on. Shared or saved with the standard share sheet |
 | **Archive meals & trips** | Swipe right on a meal or trip → Archive. Archived items leave the main list and trip pickers and are **exempt from the 1-week auto-cleanup**, so a favourite meal or a trip's packing list keeps for next time. An "Archived" row at the bottom of each tab opens them; swipe to restore or delete for good |
 | **Plan from a spreadsheet** | Meals tab → "…" menu → Plan from Spreadsheet. Share the bundled Excel/Google Sheets template, fill in meals (plus optional Trips and Packing sheets), import the .xlsx back. Preview shows exactly what will be created; rows with problems are listed by sheet and row number and simply left out. Creates meals, shopping items for "to buy" ingredients, missing trips, and packing items. Re-importing the same file is safe — existing items are skipped |
 | **Voice entry** | Tap the mic on any tab (Chores, Shopping, Meals, Garden, Trips, Wants) and just say it. It stops listening when you pause. *"Take out the garbage every Tuesday night"* opens a chore form already filled in (weekly, Tuesday 7 PM); *"we need 2 dozen eggs, milk and paper towels from Costco"* becomes a checklist of three items with quantities and the store, to untick, edit and add in one go; *"tacos for dinner Friday"* becomes a meal; *"sunscreen and bug spray for the cottage"* becomes packing items for that trip; *"planted 3 tomato plants yesterday, ready in 60 days"* opens the plant form filled in (herbs like basil default to always ready), and garden jobs said on the Garden tab become gardening chores; *"looking for a dishwasher under $800 that's quiet, stainless would be nice"* becomes a Want with its budget, must-haves and nice-to-haves to review. Understands repeats, this weekend / next week / next month / the 15th, morning / evening / tonight, people ("Alex needs to…", "for Sam"), and uses the tab you opened it from when it's unclear. On phones with Apple Intelligence (iOS 26+, e.g. iPhone 15 Pro / 16) it uses Apple's on-device model for looser phrasing; everywhere else, and whenever the model can't answer, the built-in rules. Speech and understanding both stay on the phone |
-| **Local notifications** | Reminders for chore due dates, shopping need-by dates, garden harvests, trips (with how many items are left to pack) and planned meals. Settings → Notifications sets the reminder time, whose items (everyone's / mine and shared / shared only), and for each kind an on/off switch, a reminder on the day and an early reminder 1, 2, 3 or 7 days before. Things with a set time remind at that time. Device-local, so each phone chooses its own. **Trip reminders can be set per trip**: open a trip → Edit (or swipe the trip right → Edit) → Reminders → Custom, then tick any of on the day, 1/2/3 days, 1 week, 2 weeks or 30 days before, and pick a time. Custom reminders are saved on the trip, so every phone gets them (each phone's Trips switch in Settings still turns trip reminders off on that phone); the trip row shows a bell with the schedule. Use default goes back to each phone's own setting |
+| **Local notifications** | Reminders for chore due dates, shopping need-by dates, garden harvests, trips (with how many items are left to pack) and planned meals, upkeep tasks, warranties (30 and 7 days before they end), return deadlines and odometer readings. Settings → Notifications sets the reminder time, whose items (everyone's / mine and shared / shared only), and for each kind an on/off switch, a reminder on the day and an early reminder 1, 2, 3 or 7 days before. Things with a set time remind at that time. Device-local, so each phone chooses its own. **Trip reminders can be set per trip**: open a trip → Edit (or swipe the trip right → Edit) → Reminders → Custom, then tick any of on the day, 1/2/3 days, 1 week, 2 weeks or 30 days before, and pick a time. Custom reminders are saved on the trip, so every phone gets them (each phone's Trips switch in Settings still turns trip reminders off on that phone); the trip row shows a bell with the schedule. Use default goes back to each phone's own setting |
 | **Auto-cleanup** | Completed chores, purchased items, past meals, ended trips, and harvested or done-for-the-season plants are deleted automatically after 1 week |
 | **Easy UI** | Swipe to complete or delete; tap a row to edit; colour-coded urgency sections; VoiceOver labels and 44 pt tap targets throughout |
 | **Accessibility** | Built to WCAG 2.1 AA: text and tags meet 4.5:1 contrast in light and dark mode (tag colors are shaded automatically), every button, picker tile and text box has a VoiceOver name and selected state, and the Undo banner stays 30 seconds instead of 5 while VoiceOver or Switch Control is on. Increase Contrast darkens the green and tags further, Reduce Motion stops the bounces and slides, and at the largest text sizes a long-press on a bottom-bar tab shows it enlarged |
-| **Scrolling bottom bar** | All seven tabs live in one bar with no More screen: five show at a time; swipe the bar or tap its arrows for the rest. Settings → Tabs turns tabs off and sets their order by dragging (per device). A hidden tab's data stays and keeps syncing; Settings can't be hidden |
+| **Scrolling bottom bar** | All eight tabs live in one bar with no More screen: five show at a time; swipe the bar or tap its arrows for the rest. Settings → Tabs turns tabs off and sets their order by dragging (per device). A hidden tab's data stays and keeps syncing; Settings can't be hidden |
 | **First-launch setup** | A new install opens a short welcome: what the app does, then Start a new household (your name, everyone else's, then the invite) or Join someone's (code, then "which one is you"), then which tabs to show and a few tips. Nothing is written to Firebase until setup creates the household (after the names on Start) or joins one, so an install that's opened and abandoned costs the free plan nothing; joining never creates a household of its own. Phones that already had a household skip it. The notification permission prompt waits until setup is done |
 | **Invite links** | Settings → Household Sharing → Send Invite Link (and the setup's invite step) shares `https://jmadamic.github.io/HouseholdApp/join.html#CODE`. That page shows the code and an Open in MapleHome button (`householdapp://join/CODE`), which asks before switching households. The code travels in the `#` part, which browsers never send to a server |
 | **Sync status** | A strip under the status bar says when you're offline, or when changes have waited over 20 s to sync (e.g. the server refusing writes). Edits are always kept on the phone and sent later |
 | **Undo deletes** | Deleting a chore, item, meal, plant, packing item, or wish happens straight away with a "Deleted · Undo" banner for 5 seconds (30 with VoiceOver or Switch Control) — no confirmation pop-ups. Trips (which take their packing list with them) and bulk clears still ask first |
 | **Filter by person** | Chores, Shopping and Meals have a filter button in the top bar ("All" or a member's name). Pick a person to see their items plus Everyone's; the button shows who you're filtered to |
 | **Who's on it, at a glance** | Every row shows the assigned person's initial in their colour ("J", "S", or "Jo"/"Je" if two names share a letter), or a two-person icon for Everyone — readable without telling colours apart |
-| **Photos** | Add up to 6 photos to a meal (the dish or a recipe card), a shopping item (the exact brand), a plant, or a Want: take one or pick from your library, tap to view full screen, delete from there. A small photo icon on the row shows which items have them. Photos are shrunk to about 1600 px and 300 KB and their location data is removed. Deleting an item deletes its photos once Undo is no longer offered. Adding needs a connection. A household can store up to 200 photos (and the whole project 2,000), so one household can't use up everyone's space |
-| **Free / Premium plans** | **Behind `SUBSCRIPTIONS_ENABLED` in project.yml, off for now** (everything unlocked, nothing shown). When on, Free keeps Chores, Shopping, reminders, sharing and up to 2 people. Premium (Monthly $2, Yearly $20, Lifetime $40; StoreKit 2, Family Sharing) adds Meals, Garden, Trips, Wants, photos, voice entry and more people. One purchase covers the whole household: the buyer's phone records the plan on the household document. Locked tabs show a "See Plans" screen; Settings has a Premium section with plan status, Manage Subscription and Restore Purchases |
+| **Photos** | Add up to 6 photos to a meal (the dish or a recipe card), a shopping item (the exact brand), a plant, a Want, an Upkeep item or a service record (receipts): take one or pick from your library, tap to view full screen, delete from there. A small photo icon on the row shows which items have them. Photos are shrunk to about 1600 px and 300 KB and their location data is removed. Deleting an item deletes its photos once Undo is no longer offered. Adding needs a connection. A household can store up to 200 photos (and the whole project 2,000), so one household can't use up everyone's space |
+| **Free / Premium plans** | **Behind `SUBSCRIPTIONS_ENABLED` in project.yml, off for now** (everything unlocked, nothing shown). When on, Free keeps Chores, Shopping, reminders, sharing and up to 2 people. Premium (Monthly $2, Yearly $20, Lifetime $40; StoreKit 2, Family Sharing) adds Meals, Garden, Trips, Wants, Upkeep, photos, voice entry and more people. One purchase covers the whole household: the buyer's phone records the plan on the household document. Locked tabs show a "See Plans" screen; Settings has a Premium section with plan status, Manage Subscription and Restore Purchases |
 | **Sign in with Apple** | Settings → Account offers Sign in with Apple above Google (App Store guideline 4.8). Like Google, it links the guest account in place, so the household stays. Deleting an Apple account confirms with Apple and revokes the app's access. On since the paid developer team (Dec 2026), with the Apple provider enabled in Firebase console (Services ID `com.householdapp.app.signin`, key `CB8JV89TL4`; see *Sign in with Apple switch* below). Tested end to end Dec 7 2026: sign-in, then Delete Account. Apple shares the email only the first time an Apple ID approves the app, so a later sign-in can show no email; that's expected |
 | **Settings layout** | Garmin-style: a profile row (you, and your sign-in), then groups of areas you tap into: **Household** (Household Members, Household Sharing), **Account** (Account, MapleHome Premium when plans are on), **App** (Notifications, Tabs, Appearance), **Data** (Your Data: counts and Delete All Data), **Support** (Help & Support, About). Each row shows an icon and a one-line summary or value |
 | **Delete account** | Settings → Account → Delete Account (required by the App Store). Removes the account from every household it belongs to, deletes any household where it was the only member (everything in it, photos included), deletes the Firebase sign-in and revokes Google access, then clears this phone's settings, cached photos and reminders and starts over as a new guest. A Google account confirms with Google first, so cancelling leaves everything untouched. Privacy Policy and Help & Support links sit in the same section |
@@ -95,15 +97,19 @@ HouseholdApp/
     │   ├── PackingItemDoc.swift + PackingStore.swift
     │   ├── GardenPlantDoc.swift + GardenStore.swift     ← Plants, harvests, always-ready herbs, done-for-season
     │   ├── WishDoc.swift + WishStore.swift              ← "Wants" research items
+    │   ├── UpkeepItemDoc.swift         ← Things you look after; `UpkeepSchedule` = all due-date and odometer math
+    │   ├── ServiceRecordDoc.swift + UpkeepStore.swift   ← Service history; logging work also advances its task
     │   └── PhotoStore.swift            ← Photos stored in Firestore: compress, upload, delete, disk cache, free-plan cap
     │
     ├── Models/
     │   ├── Enums.swift                 ← DueDateType, RepeatInterval, ChoreSection
+    │   ├── UpkeepTemplates.swift       ← Suggested jobs and intervals per kind of item
     │   └── MemberAssignment.swift      ← Member colour palette
     │
     ├── Utilities/
     │   ├── XLSXReader.swift            ← Dependency-free .xlsx reader (zip + Compression + XMLParser)
     │   ├── MealPlanImporter.swift      ← Spreadsheet rows → meals/shopping/trips/packing plan with row-level issues
+    │   ├── ServiceHistoryExport.swift  ← Service history as PDF or CSV
     │   ├── SpeechCapture.swift         ← On-device speech-to-text (SFSpeechRecognizer)
     │   ├── VoiceIntentParser.swift     ← Turns a transcript into a draft chore / shopping item
     │   ├── Color+Hex.swift             ← Color ↔ "#RRGGBB" hex string conversion
@@ -113,12 +119,13 @@ HouseholdApp/
     │   └── NotificationManager.swift   ← Local reminders for every dated thing, rebuilt in one pass (UNUserNotificationCenter)
     │
     └── Views/
-        ├── RootView.swift              ← Scrolling bottom bar: Chores | Shopping | Meals | Garden | Trips | Wants | Settings (order configurable) (+ TabRouter for cross-tab links)
+        ├── RootView.swift              ← Scrolling bottom bar: Chores | Shopping | Meals | Garden | Trips | Wants | Upkeep | Settings (order configurable) (+ TabRouter for cross-tab links)
         ├── ChoreList/ + ChoreForm/     ← Chore list, rows, add/edit sheet
         ├── Categories/                 ← Category grid and add/edit form
         ├── Shopping/                   ← Shopping list, rows, item/store/type forms
         ├── Garden/                     ← Growing plants with ready dates, garden chores
         ├── Wishes/                     ← "Wants" list: criteria, dated notes, links
+        ├── Upkeep/                     ← Upkeep list, item screen and form, log sheet, odometer, export
         ├── Voice/                      ← Mic capture + confirm screen for spoken entry
     ├── Resources/
     │   ├── MealPlanTemplate.xlsx       ← Spreadsheet template (regenerate with scripts/make-meal-template.py)
@@ -267,6 +274,11 @@ All documents are Codable Swift structs in `HouseholdApp/Firebase/`.
 | `isCompleted` / `completedAt` | Bool / Date? | Completion state (auto-cleaned after 1 month) |
 | `completedByMembers` | [Int] | Who completed it |
 | `categoryId` | String? | Links to a CategoryDoc |
+| `upkeepItemId` | String? | Set on an Upkeep task: the item it's for |
+| `everyDistance` / `dueDistance` | Int? | Repeats every N km (or mi) / the odometer reading it's next due at |
+| `distanceDueDate` | Date? | When `dueDistance` is expected, estimated from the item's readings. The task is due on this or `dueDate`, whichever is first |
+| `supplies` | [String]? | Parts to buy for it |
+| `hiddenFromChores` | Bool? | Show only in Upkeep |
 
 ### ShoppingItemDoc — `…/shoppingItems/{id}`
 
@@ -277,7 +289,8 @@ All documents are Codable Swift structs in `HouseholdApp/Firebase/`.
 | `assignedToMembers` | [Int] | Member indices; empty = Everyone |
 | `isPurchased` / `purchasedAt` | Bool / Date? | Purchase state (auto-cleaned after 1 month) |
 | `mealId` / `mealName` | String? | Set when the item was added from a meal's ingredient list — powers the badge that links back to the meal |
-| `photoIds` | [String]? | Photo document IDs (also on meals, plants and wishes) |
+| `upkeepItemId` | String? | The Upkeep item it's for; powers the badge |
+| `photoIds` | [String]? | Photo document IDs (also on meals, plants, wishes, upkeep items and service records) |
 
 ### MealDoc — `…/meals/{id}`
 
@@ -289,6 +302,27 @@ All documents are Codable Swift structs in `HouseholdApp/Firebase/`.
 | `assignedToMembers` | [Int] | Who's cooking; empty = Everyone |
 | `ingredients` | [MealIngredient] | Each has `name`, `have` (on hand?), `addedToList` |
 | `isCompleted` / `completedAt` | Bool / Date? | Whether the meal was made |
+
+### UpkeepItemDoc — `…/upkeepItems/{id}`
+
+| Field | Type | Description |
+|---|---|---|
+| `name` / `kind` | String | "RAV4" / vehicle, furnace, washer… (unknown kinds show as Other) |
+| `make` / `model` / `year` / `serial` | optional | Details; `serial` is the VIN on a vehicle |
+| `purchaseDate` / `price` / `store` | optional | Purchase |
+| `warrantyEnds` / `returnBy` | Date? | Deadlines, with reminders |
+| `odometer` / `distanceUnit` | [{date, value}]? / String? | Readings, km or mi |
+| `archivedAt` | Date? | Set = no longer owned; history kept |
+
+### ServiceRecordDoc — `…/serviceRecords/{id}`
+
+| Field | Type | Description |
+|---|---|---|
+| `itemId` / `choreId` | String / String? | The item, and the task it completed |
+| `title` / `date` / `notes` | String / Date / String? | What was done |
+| `odometer` / `cost` / `doneBy` / `photoIds` | optional | Reading, cost, a person or shop (stored as a name), receipts |
+
+Neither collection is ever cleaned up automatically.
 
 ### Photos — `…/photos/{id}`, `…/photoUsage/count` and `/meta/photoUsage`
 
@@ -318,10 +352,10 @@ Categories: `name`, `colorHex`, `iconName`, `sortOrder`. Completion logs: `chore
 - Photos: members only, at most 400 KB, never edited, and each add or delete must move the project-wide counter at `/meta/photoUsage` by exactly one in the same batch. The counter can't go above 2,000 or move without a matching photo. The household's own counter (`photoUsage/count`, max 200) works the same way; it's required once the rollout above is finished.
 - **Size limits** on every document: at most 40 top-level fields, and caps per field (text length, list length, map size), e.g. titles 500 characters, notes 20,000, meal instructions 50,000, at most 10 photos and 50 assignees per item. Households: name 100, at most 20 members and 25 linked accounts. Unknown fields are still allowed, so a newer app version's fields don't break older rules. The limits are generous (roughly 10× the largest real data) and only stop scripted junk. `scripts/test-firestore-rules.py` keeps a copy in `LIMITS`; `--scan-existing` checks every stored document against them, read-only.
 - **Households per account:** creating a household must also add 1 to that account's counter at `/accountUsage/{uid}` in the same batch, and the rules refuse the 11th. The counter can't go down or be deleted, so deleting households doesn't reset it. Joining a household doesn't count.
-- `python3 scripts/test-firestore-rules.py` checks all of this against the deployed rules (65 checks, including photo limits, the 200-per-household and 2,000 caps, size limits and the household cap; it creates and deletes its own household and guest accounts). Run it after every rules deploy. It also stops with a clear message if the daily write quota is used up, and fails if the last 24 hours of writes are far above normal (`--usage-only` runs just that check).
+- `python3 scripts/test-firestore-rules.py` checks all of this against the deployed rules (72 checks, including photo limits, the 200-per-household and 2,000 caps, size limits and the household cap; it creates and deletes its own household and guest accounts). Run it after every rules deploy. It also stops with a clear message if the daily write quota is used up, and fails if the last 24 hours of writes are far above normal (`--usage-only` runs just that check).
 - Invite codes can only be created by the household owner (same-batch creation) or an existing member (rotation), and only for the household's own current code — prevents invite forgery and spare codes.
 - Invites allow `get` by exact code only — `list` is denied, so codes can't be enumerated by querying the collection.
-- Every subcollection (`chores`, `categories`, `completions`, `shoppingItems`, `meals`, `savedMeals`, `trips`, `packingItems`, `gardenPlants`, `wishes`, `photos`) is member-only.
+- Every subcollection (`chores`, `categories`, `completions`, `shoppingItems`, `meals`, `savedMeals`, `trips`, `packingItems`, `gardenPlants`, `wishes`, `upkeepItems`, `serviceRecords`, `photos`) is member-only.
 
 ## Usage dashboard and alerts
 

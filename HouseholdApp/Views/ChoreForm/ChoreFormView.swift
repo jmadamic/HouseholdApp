@@ -9,6 +9,7 @@ struct ChoreFormView: View {
     @EnvironmentObject private var categoryStore: CategoryStore
     @EnvironmentObject private var tripStore:     TripStore
     @EnvironmentObject private var householdCtrl: HouseholdController
+    @EnvironmentObject private var upkeepStore:   UpkeepStore
 
     let chore: ChoreDoc?
     /// When true and creating a new chore, the Gardening toggle starts on
@@ -29,6 +30,15 @@ struct ChoreFormView: View {
     @State private var hasDueTime  = false
     @State private var customRepeat = CustomRepeatRule()
     @State private var isGardening = false
+
+    // Upkeep
+    @State private var upkeepItemId: String? = nil
+    @State private var byDistance    = false
+    @State private var everyDistance = ""
+    @State private var dueDistance   = ""
+    @State private var supplies: [String] = []
+    @State private var newSupply     = ""
+    @State private var showInChores  = true
 
     @State private var showingAddCategory = false
     @State private var categoryToEdit: CategoryDoc? = nil
@@ -140,6 +150,8 @@ struct ChoreFormView: View {
                     }
                 }
 
+                if !upkeepStore.activeItems.isEmpty || upkeepItemId != nil { upkeepSections }
+
                 if !tripStore.activeTrips.isEmpty {
                     Section {
                         Picker("Trip / event", selection: $tripId) {
@@ -170,7 +182,7 @@ struct ChoreFormView: View {
                     TextEditor(text: $notes).frame(minHeight: 80).accessibilityLabel("Notes")
                 }
             }
-            .navigationTitle(chore == nil || isPrefilledDraft ? "New Chore" : "Edit Chore")
+            .navigationTitle((chore == nil || isPrefilledDraft ? "New " : "Edit ") + (upkeepItemId == nil ? "Chore" : "Task"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -186,6 +198,113 @@ struct ChoreFormView: View {
                 CategoryFormView(category: cat) { selectedCatId = nil }
             }
         }
+    }
+
+    // ── Upkeep ────────────────────────────────────────────────────────────────
+
+    private var upkeepItem: UpkeepItemDoc? { upkeepStore.item(upkeepItemId) }
+
+    @ViewBuilder
+    private var upkeepSections: some View {
+        Section {
+            Picker("For", selection: $upkeepItemId) {
+                Text("None").tag(nil as String?)
+                ForEach(upkeepStore.activeItems) { item in
+                    Label(item.name, systemImage: item.kindEnum.icon).tag(item.id as String?)
+                }
+            }
+            if upkeepItemId != nil {
+                Toggle("Show in Chores", isOn: $showInChores)
+            }
+        } header: {
+            Text("Upkeep")
+        } footer: {
+            if upkeepItemId != nil {
+                Text("Finishing this adds it to the service history.")
+            }
+        }
+
+        if let item = upkeepItem, item.tracksDistance {
+            Section {
+                Toggle("Also by distance", isOn: $byDistance)
+                if byDistance {
+                    distanceField("Every", text: $everyDistance, unit: item.unit)
+                    distanceField("Next due at", text: $dueDistance, unit: item.unit)
+                }
+            } header: {
+                Text("Distance")
+            } footer: {
+                if byDistance { Text(distanceFooter(item)) }
+            }
+            .onChange(of: everyDistance) { old, new in fillDueDistance(item, old: old, new: new) }
+        }
+
+        if upkeepItemId != nil {
+            Section {
+                ForEach(Array(supplies.enumerated()), id: \.offset) { index, supply in
+                    HStack {
+                        Text(supply)
+                        Spacer()
+                        Button { supplies.remove(at: index) } label: {
+                            Image(systemName: "minus.circle.fill").foregroundStyle(.red)
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Remove \(supply)")
+                    }
+                }
+                HStack {
+                    TextField("Add a part or supply", text: $newSupply)
+                        .onSubmit(addSupply)
+                        .submitLabel(.done)
+                    if newSupply.nilIfBlank != nil {
+                        Button("Add", action: addSupply).buttonStyle(.borderless)
+                    }
+                }
+            } header: {
+                Text("Parts & supplies")
+            } footer: {
+                Text("Include the part number or type, like \"Oil filter PF64\". One tap in Upkeep puts these on the shopping list.")
+            }
+        }
+    }
+
+    private func distanceField(_ label: String, text: Binding<String>, unit: DistanceUnit) -> some View {
+        LabeledContent(label) {
+            HStack(spacing: 4) {
+                TextField(label, text: text)
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing)
+                    .accessibilityLabel(unit.label)   // after the row's own title
+                Text(unit.rawValue).foregroundStyle(.secondary).accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func distanceFooter(_ item: UpkeepItemDoc) -> String {
+        guard let due = dueDistance.digitsValue else {
+            return "Due at whichever comes first, the date or the distance. Enter where the odometer will be when it's next due."
+        }
+        guard let date = UpkeepSchedule.date(reaching: due, readings: item.readings, unit: item.unit) else {
+            return "Add an odometer reading to \(item.name) to get a reminder for this."
+        }
+        let month = Int((UpkeepSchedule.perDay(item.readings, unit: item.unit) * 30.4 / 10).rounded()) * 10
+        return "Probably around \(date.formatted(date: .abbreviated, time: .omitted)), at about \(item.unit.format(month)) a month. Due at whichever comes first, the date or the distance."
+    }
+
+    /// Fills "Next due at" from the odometer while it's empty or still what
+    /// this filled in.
+    private func fillDueDistance(_ item: UpkeepItemDoc, old: String, new: String) {
+        guard let now = UpkeepSchedule.estimate(on: .now, readings: item.readings, unit: item.unit),
+              let every = new.digitsValue else { return }
+        let filled = old.digitsValue.map { now + $0 }
+        if dueDistance.isEmpty || dueDistance.digitsValue == filled { dueDistance = String(now + every) }
+    }
+
+    private func addSupply() {
+        guard let supply = newSupply.nilIfBlank else { return }
+        supplies.append(supply)
+        newSupply = ""
     }
 
     private func isMemberIncluded(_ idx: Int) -> Bool {
@@ -221,6 +340,12 @@ struct ChoreFormView: View {
         hasDueTime     = c.hasDueTime ?? false
         if let rule = c.customRepeat { customRepeat = rule }
         isGardening    = c.isGardening ?? false
+        upkeepItemId   = c.upkeepItemId
+        byDistance     = c.everyDistance != nil || c.dueDistance != nil
+        everyDistance  = c.everyDistance.map(String.init) ?? ""
+        dueDistance    = c.dueDistance.map(String.init) ?? ""
+        supplies       = c.supplies ?? []
+        showInChores   = c.hiddenFromChores != true
     }
 
     private func save() {
@@ -245,6 +370,16 @@ struct ChoreFormView: View {
         target.categoryId         = selectedCatId
         target.tripId             = tripId
         target.isGardening        = isGardening
+
+        addSupply()   // typed but not added yet
+        let item = upkeepItem
+        let distance = item?.tracksDistance == true && byDistance
+        target.upkeepItemId       = upkeepItemId
+        target.everyDistance      = distance ? everyDistance.digitsValue.flatMap { $0 > 0 ? $0 : nil } : nil
+        target.dueDistance        = distance ? dueDistance.digitsValue : nil
+        target.supplies           = upkeepItemId == nil || supplies.isEmpty ? nil : supplies
+        target.hiddenFromChores   = upkeepItemId != nil && !showInChores ? true : nil
+        target = UpkeepSchedule.withDistanceDate(target, readings: item?.readings ?? [], unit: item?.unit ?? .km)
         choreStore.save(target, householdId: householdId)
         dismiss()
     }

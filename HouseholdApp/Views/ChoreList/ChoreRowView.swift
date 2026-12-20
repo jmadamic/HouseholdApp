@@ -7,6 +7,8 @@ struct ChoreRowView: View {
     @EnvironmentObject private var choreStore:    ChoreStore
     @EnvironmentObject private var categoryStore: CategoryStore
     @EnvironmentObject private var householdCtrl: HouseholdController
+    @EnvironmentObject private var upkeepStore:   UpkeepStore
+    @EnvironmentObject private var router:        TabRouter
 
     let chore: ChoreDoc
     @State private var checkAnimating = false
@@ -28,7 +30,8 @@ struct ChoreRowView: View {
                 TagRow {
                     if let cat = category { categoryBadge(for: cat) }
                     if chore.isGardening == true { gardeningBadge }
-                    if chore.repeatIntervalEnum != .none { repeatBadge }
+                    if let item = upkeepStore.item(chore.upkeepItemId) { UpkeepItemBadge(item: item) }
+                    if chore.isRepeating { repeatBadge }
                 }
             }
             Spacer(minLength: 8)
@@ -66,6 +69,9 @@ struct ChoreRowView: View {
 
     private var completionButton: some View {
         Button {
+            // Upkeep tasks are finished in the log sheet, so the history gets
+            // the odometer, cost and receipt; nothing changes until Save.
+            if !chore.isCompleted, chore.upkeepItemId != nil { router.taskToLog = chore; return }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             if !prefersReducedMotion {   // the bounce is decoration
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { checkAnimating = true }
@@ -104,7 +110,8 @@ struct ChoreRowView: View {
     }
 
     private var repeatBadge: some View {
-        Label(chore.repeatLabel, systemImage: "repeat")
+        Label(UpkeepSchedule.repeatLabel(chore, unit: upkeepStore.item(chore.upkeepItemId)?.unit ?? .km) ?? "",
+              systemImage: "repeat")
             .labelStyle(.tag)
             .font(.caption2).foregroundStyle(.secondary)
             .lineLimit(1)

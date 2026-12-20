@@ -37,6 +37,33 @@ struct ChoreDoc: Codable, Identifiable {
     /// Optional + defaulted for backward compat.
     var customRepeat: CustomRepeatRule? = nil
 
+    // ── Upkeep (see UpkeepItemDoc) ────────────────────────────────────────────
+    /// The car, furnace… this is a task for. Finishing it logs a service record.
+    var upkeepItemId: String? = nil
+    /// Repeats every this many km or miles (the item's unit), as well as or
+    /// instead of by date: whichever comes first.
+    var everyDistance: Int? = nil
+    /// Odometer it's next due at, and the estimated day it gets there
+    /// (UpkeepSchedule). The estimate moves only when a reading is entered.
+    var dueDistance: Int? = nil
+    var distanceDueDate: Date? = nil
+    /// What it needs ("Oil filter PF64"), to send to Shopping.
+    var supplies: [String]? = nil
+    /// Keeps it out of the Chores tab; it still shows in Upkeep.
+    var hiddenFromChores: Bool? = nil
+
+    var isRepeating: Bool { repeatIntervalEnum != .none || (everyDistance ?? 0) > 0 }
+
+    /// The due date that counts: its own date, or the day its distance is
+    /// probably reached, whichever is first.
+    var activeDue: (type: DueDateType, date: Date?, timed: Bool, isEstimate: Bool) {
+        if let estimate = distanceDueDate,
+           dueDateTypeEnum == .none || dueDate == nil || estimate < dueDate! {
+            return (.specificDate, estimate, false, true)
+        }
+        return (dueDateTypeEnum, dueDate, hasDueTime == true, false)
+    }
+
     // Computed display helpers (same logic as old CoreDataHelpers)
     var titleSafe: String { title }
 
@@ -74,7 +101,8 @@ struct ChoreDoc: Codable, Identifiable {
 
     var dueDateLabel: String? {
         let cal = Calendar.current
-        switch dueDateTypeEnum {
+        let (type, dueDate, timed, isEstimate) = activeDue
+        switch type {
         case .specificDate:
             guard let date = dueDate else { return nil }
             let dayPart: String
@@ -82,7 +110,8 @@ struct ChoreDoc: Codable, Identifiable {
             else if cal.isDateInTomorrow(date)  { dayPart = "Tomorrow" }
             else if cal.isDateInYesterday(date) { dayPart = "Yesterday" }
             else { dayPart = date.formatted(date: .abbreviated, time: .omitted) }
-            if hasDueTime == true {
+            if isEstimate { return "About \(dayPart.prefix(1) == "T" || dayPart == "Yesterday" ? dayPart.lowercased() : dayPart)" }
+            if timed {
                 return "\(dayPart), \(date.formatted(date: .omitted, time: .shortened))"
             }
             return dayPart
@@ -106,7 +135,8 @@ struct ChoreDoc: Codable, Identifiable {
 
     private var effectiveDueDate: Date? {
         let cal = Calendar.current
-        switch dueDateTypeEnum {
+        let (type, dueDate, _, _) = activeDue
+        switch type {
         case .specificDate: return dueDate
         case .week:
             guard let date = dueDate else { return nil }
@@ -120,14 +150,14 @@ struct ChoreDoc: Codable, Identifiable {
 
     var isOverdue: Bool {
         guard !isCompleted, let effective = effectiveDueDate else { return false }
-        if hasDueTime == true, dueDateTypeEnum == .specificDate {
+        if activeDue.timed, activeDue.type == .specificDate {
             return effective < .now
         }
         return effective < Calendar.current.startOfDay(for: .now)
     }
 
     var isDueToday: Bool {
-        guard !isCompleted, dueDateTypeEnum == .specificDate, let date = dueDate else { return false }
+        guard !isCompleted, activeDue.type == .specificDate, let date = activeDue.date else { return false }
         return Calendar.current.isDateInToday(date)
     }
 
@@ -136,10 +166,10 @@ struct ChoreDoc: Codable, Identifiable {
         if isOverdue   { return .overdue }
         if isDueToday  { return .today }
         let cal = Calendar.current
-        if let date = dueDate {
+        if let date = activeDue.date {
             if let week = cal.dateInterval(of: .weekOfYear, for: .now), week.contains(date) { return .thisWeek }
             if let month = cal.dateInterval(of: .month, for: .now), month.contains(date) { return .thisMonth }
-            if dueDateTypeEnum != .none { return .upcoming }
+            if activeDue.type != .none { return .upcoming }
         }
         return .noDate
     }
