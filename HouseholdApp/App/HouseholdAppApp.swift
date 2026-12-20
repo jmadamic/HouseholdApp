@@ -18,6 +18,7 @@ struct HouseholdAppApp: App {
     @StateObject private var packingStore      = PackingStore()
     @StateObject private var gardenStore       = GardenStore()
     @StateObject private var wishStore         = WishStore()
+    @StateObject private var upkeepStore       = UpkeepStore()
     @StateObject private var router            = TabRouter()
     @StateObject private var undoCenter        = UndoCenter()
     @StateObject private var syncMonitor       = SyncMonitor()
@@ -90,6 +91,7 @@ struct HouseholdAppApp: App {
                 .environmentObject(packingStore)
                 .environmentObject(gardenStore)
                 .environmentObject(wishStore)
+                .environmentObject(upkeepStore)
                 .environmentObject(router)
                 .environmentObject(undoCenter)
                 .environmentObject(syncMonitor)
@@ -194,5 +196,6 @@ struct HouseholdAppApp: App {
         packingStore.startListening(householdId: hid)
         gardenStore.startListening(householdId: hid)
         wishStore.startListening(householdId: hid)
+        upkeepStore.startListening(householdId: hid)
     }
 }

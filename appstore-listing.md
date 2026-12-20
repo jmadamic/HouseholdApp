@@ -39,6 +39,8 @@ chores,chore chart,shopping list,grocery,meal planner,family,roommates,to do,gar
 
 ## Description  (max 4,000)
 
+The Upkeep line is for version 2.5. Leave it out of the 2.4 listing, which doesn't have that tab.
+
 ```
 Run the house together.
 
@@ -65,6 +67,7 @@ AND MORE
 • Garden: what you've planted and when it'll be ready to harvest
 • Trips: packing lists by section, with trip meals feeding the food list
 • Wants: research big purchases together, with must-haves, nice-to-haves and notes
+• Upkeep: service history for cars and appliances, with receipts, warranty reminders and a PDF to hand to a buyer
 
 QUICK TO USE
 • Tap the mic and just say it: "we need milk and eggs" or "take out the garbage every Tuesday"
@@ -107,8 +110,8 @@ Data collected — all **linked to the user**, used only for **App Functionality
 | Contact Info → Email Address | Only if the person signs in with Apple or Google; shown to their household |
 | Contact Info → Name | Household member names the household types in |
 | Identifiers → User ID | Firebase account ID (anonymous until sign-in) |
-| User Content → Photos or Videos | Photos attached to meals, shopping items, plants and Wants |
-| User Content → Other User Content | Chores, lists, meals, notes and everything else in the household |
+| User Content → Photos or Videos | Photos attached to meals, shopping items, plants, Wants, Upkeep items and receipts |
+| User Content → Other User Content | Chores, lists, meals, notes, service history (costs, serial numbers or VINs if entered) and everything else in the household |
 
 Not collected: location, contacts, health, financial info, browsing/search history, usage data, diagnostics, advertising data.
 "Do you or your third-party partners use data for tracking?" → **No**.

@@ -22,11 +22,11 @@ Everything household-shaped in one app, with the pieces linked rather than siloe
 - Each item can be assigned to a person or to Everyone; a person filter in the toolbar narrows a list to one member (plus Everyone's).
 - Voice entry ("add task due tomorrow to clean bathroom") prefills a form for confirmation.
 - Meal plans can be drafted in Excel or Google Sheets from a bundled template and imported.
-- Local reminders only (no push between devices): chores, shopping need-by dates, garden harvests, trips and meals, each customizable per phone.
+- Local reminders only (no push between devices): chores, shopping need-by dates, garden harvests, trips, meals and upkeep (including warranties), each customizable per phone.
 
 ## Capabilities and Constraints
 - Native SwiftUI app; data in Firebase/Firestore, shared per household and synced live between phones.
-- Seven tabs (Chores, Shopping, Meals, Garden, Trips, Wants, Settings); tab order is configurable per device, and the scrolling bottom bar shows five at a time with arrows to reach the rest.
+- Eight tabs (Chores, Shopping, Meals, Garden, Trips, Wants, Upkeep, Settings); tab order is configurable per device, and the scrolling bottom bar shows five at a time with arrows to reach the rest.
 - Currently sideloaded on a free Apple developer account (7-day signing). No App Store distribution yet, no paid capabilities (no push notifications, no image storage).
 - In daily use: changes must never wipe or orphan household data, and older builds on the other phone must keep working.
 - Must run on an iPhone 12 Pro, so no Apple Intelligence-dependent features.

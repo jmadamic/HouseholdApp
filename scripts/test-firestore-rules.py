@@ -169,12 +169,13 @@ def check_write_usage():
 LIMITS = {
     "households":   {"fields": 20, "txt": {"name": 100},
                      "arr": {"memberIds": 20, "memberNames": 20}, "obj": {"accounts": 25, "joinCodes": 200}},
-    "chores":       {"txt": {"title": 500, "notes": 20000, "categoryId": 200, "tripId": 200},
-                     "arr": {"completedByMembers": 50}},
+    "chores":       {"txt": {"title": 500, "notes": 20000, "categoryId": 200, "tripId": 200,
+                             "upkeepItemId": 200},
+                     "arr": {"completedByMembers": 50, "supplies": 50}},
     "categories":   {"txt": {"name": 200, "colorHex": 20, "iconName": 100}},
     "completions":  {"txt": {"choreId": 200}},
     "shoppingItems": {"txt": {"name": 500, "quantity": 200, "store": 200, "itemType": 200,
-                              "notes": 20000, "mealId": 200, "mealName": 500}},
+                              "notes": 20000, "mealId": 200, "mealName": 500, "upkeepItemId": 200}},
     "meals":        {"txt": {"name": 500, "mealType": 50, "notes": 20000, "recipeURL": 2000,
                              "instructions": 50000, "tripId": 200}, "arr": {"ingredients": 300}},
     "savedMeals":   {"txt": {"name": 500, "mealType": 50, "recipeURL": 2000, "instructions": 50000,
@@ -184,6 +185,11 @@ LIMITS = {
     "gardenPlants": {"txt": {"name": 500, "quantity": 200, "notes": 20000}, "arr": {"harvests": 100}},
     "wishes":       {"txt": {"name": 500, "status": 50, "budget": 200},
                      "arr": {"notes": 500, "criteria": 200, "links": 100}},
+    "upkeepItems":  {"txt": {"name": 500, "kind": 50, "make": 200, "model": 200, "year": 50, "serial": 200,
+                             "store": 200, "warrantyNotes": 20000, "notes": 20000, "distanceUnit": 20},
+                     "arr": {"photoIds": 10, "odometer": 400}},
+    "serviceRecords": {"txt": {"itemId": 200, "title": 500, "doneBy": 200, "notes": 20000, "choreId": 200},
+                       "arr": {"photoIds": 10}},
 }
 PEOPLE = {"chores", "shoppingItems", "meals", "gardenPlants", "wishes"}
 
@@ -595,8 +601,27 @@ try:
            commit(joiner_token, [update({"name": s("x" * 101)}, ["name"])]), 403)
     expect("member deletes the chore", commit(joiner_token, [{"delete": item("chores", "limits")}]), 200)
 
+    # ── Upkeep ─────────────────────────────────────────────────────────────
+    def upkeep(fields=None):
+        return {"update": {"name": item("upkeepItems", "upkeep"),
+                           "fields": {"name": s("Rules test car"), "kind": s("vehicle"), **(fields or {})}}}
+
+    def record(fields=None):
+        return {"update": {"name": item("serviceRecords", "record"),
+                           "fields": {"itemId": s("upkeep"), "title": s("Oil change"), **(fields or {})}}}
+    expect("member adds an upkeep item", commit(joiner_token, [upkeep()]), 200)
+    expect("member adds a service record", commit(joiner_token, [record()]), 200)
+    expect("member adds an upkeep item with 401 odometer readings", commit(joiner_token, [
+        upkeep({"odometer": {"arrayValue": {"values": [{"integerValue": "1"}] * 401}}})]), 403)
+    expect("member adds a service record with 11 photos", commit(joiner_token, [
+        record({"photoIds": {"arrayValue": {"values": [s(f"p{i}") for i in range(11)]}}})]), 403)
+
     # ── Leave, change the code, and the old code must stop working ─────────
     expect("member leaves", commit(joiner_token, [update({}, [], remove_member(joiner))]), 200)
+    expect("ex-member changes a service record", commit(joiner_token, [record()]), 403)
+    expect("ex-member deletes an upkeep item", commit(joiner_token, [{"delete": item("upkeepItems", "upkeep")}]), 403)
+    expect("owner deletes the upkeep item and record", commit(owner_token, [
+        {"delete": item("upkeepItems", "upkeep")}, {"delete": item("serviceRecords", "record")}]), 200)
     old_code, code = code, new_code()
     expect("owner changes the invite code", commit(owner_token, [
         update({"inviteCode": s(code)}, ["inviteCode"]),

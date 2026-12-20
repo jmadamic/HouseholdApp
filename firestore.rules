@@ -48,7 +48,8 @@ service cloud.firestore {
     }
     function validChore(d) {
       return base(d) && people(d) && txt(d, 'title', 500) && txt(d, 'notes', 20000) &&
-             arr(d, 'completedByMembers', 50) && txt(d, 'categoryId', 200) && txt(d, 'tripId', 200);
+             arr(d, 'completedByMembers', 50) && txt(d, 'categoryId', 200) && txt(d, 'tripId', 200) &&
+             txt(d, 'upkeepItemId', 200) && arr(d, 'supplies', 50);
     }
     function validCategory(d) {
       return base(d) && txt(d, 'name', 200) && txt(d, 'colorHex', 20) && txt(d, 'iconName', 100);
@@ -59,7 +60,7 @@ service cloud.firestore {
     function validShoppingItem(d) {
       return base(d) && people(d) && txt(d, 'name', 500) && txt(d, 'quantity', 200) &&
              txt(d, 'store', 200) && txt(d, 'itemType', 200) && txt(d, 'notes', 20000) &&
-             txt(d, 'mealId', 200) && txt(d, 'mealName', 500);
+             txt(d, 'mealId', 200) && txt(d, 'mealName', 500) && txt(d, 'upkeepItemId', 200);
     }
     function validMeal(d) {
       return base(d) && people(d) && txt(d, 'name', 500) && txt(d, 'mealType', 50) &&
@@ -86,6 +87,16 @@ service cloud.firestore {
       return base(d) && people(d) && txt(d, 'name', 500) && txt(d, 'status', 50) &&
              txt(d, 'budget', 200) && arr(d, 'notes', 500) && arr(d, 'criteria', 200) &&
              arr(d, 'links', 100);
+    }
+    function validUpkeepItem(d) {
+      return base(d) && arr(d, 'photoIds', 10) && txt(d, 'name', 500) && txt(d, 'kind', 50) &&
+             txt(d, 'make', 200) && txt(d, 'model', 200) && txt(d, 'year', 50) &&
+             txt(d, 'serial', 200) && txt(d, 'store', 200) && txt(d, 'warrantyNotes', 20000) &&
+             txt(d, 'notes', 20000) && txt(d, 'distanceUnit', 20) && arr(d, 'odometer', 400);
+    }
+    function validServiceRecord(d) {
+      return base(d) && arr(d, 'photoIds', 10) && txt(d, 'itemId', 200) && txt(d, 'title', 500) &&
+             txt(d, 'doneBy', 200) && txt(d, 'notes', 20000) && txt(d, 'choreId', 200);
     }
     function validHousehold(d) {
       return d.keys().size() <= 20 && txt(d, 'name', 100) && arr(d, 'memberIds', 20) &&
@@ -197,6 +208,14 @@ service cloud.firestore {
       match /wishes/{wishId} {
         allow read, delete: if isMember(householdId);
         allow create, update: if isMember(householdId) && validWish(request.resource.data);
+      }
+      match /upkeepItems/{itemId} {
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && validUpkeepItem(request.resource.data);
+      }
+      match /serviceRecords/{recordId} {
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && validServiceRecord(request.resource.data);
       }
 
       // Photos are stored in the database itself (Cloud Storage needs the

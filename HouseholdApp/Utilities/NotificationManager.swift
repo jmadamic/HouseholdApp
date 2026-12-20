@@ -1,6 +1,7 @@
 // NotificationManager.swift
 // Local reminders for everything in the app with a date: chore due dates,
-// shopping need-by dates, garden harvests, trip starts and planned meals.
+// shopping need-by dates, garden harvests, trip starts, planned meals, and
+// upkeep (its tasks, warranties, return deadlines, odometer readings).
 //
 // Each store hands over its latest snapshot (update(chores:) etc.), and the
 // whole set of reminders is rebuilt in one pass, shortly after the last
@@ -59,6 +60,7 @@ final class NotificationManager {
     private var trips:    [TripDoc] = []
     private var packing:  [PackingItemDoc] = []
     private var meals:    [MealDoc] = []
+    private var upkeep:   [UpkeepItemDoc] = []
 
     /// Bumped by each change; a rebuild that's been overtaken stops.
     private var generation = 0
@@ -84,6 +86,7 @@ final class NotificationManager {
     func update(trips: [TripDoc])            { self.trips = trips;     setNeedsRebuild() }
     func update(packing: [PackingItemDoc])   { self.packing = packing; setNeedsRebuild() }
     func update(meals: [MealDoc])            { self.meals = meals;     setNeedsRebuild() }
+    func update(upkeep: [UpkeepItemDoc])     { self.upkeep = upkeep;   setNeedsRebuild() }
 
     /// Rebuilds every reminder shortly after the last call. Call after a
     /// settings change too.
@@ -126,10 +129,13 @@ final class NotificationManager {
         let prefs = NotifPrefs()
         var entries: [Entry] = []
 
-        if prefs.isOn(.chores) {
-            for chore in chores where !chore.isCompleted && prefs.includes(chore.assignedToMembers) {
-                entries += choreEntries(chore, prefs)
-            }
+        // Upkeep tasks follow the Upkeep settings, even when shown in Chores.
+        for chore in chores where !chore.isCompleted && prefs.includes(chore.assignedToMembers) {
+            let category: NotifCategory = chore.upkeepItemId == nil ? .chores : .upkeep
+            if prefs.isOn(category) { entries += choreEntries(chore, category, prefs) }
+        }
+        if prefs.isOn(.upkeep) {
+            for item in upkeep where !item.isArchived { entries += upkeepEntries(item, prefs) }
         }
         if prefs.isOn(.shopping) {
             for item in shopping where !item.isPurchased && prefs.includes(item.assignedToMembers) {
@@ -205,25 +211,53 @@ final class NotificationManager {
         }
     }
 
-    private func choreEntries(_ chore: ChoreDoc, _ prefs: NotifPrefs) -> [Entry] {
+    /// Warranty, return deadline and odometer reminders. Fixed lead times:
+    /// they need more notice than a chore does.
+    private func upkeepEntries(_ item: UpkeepItemDoc, _ prefs: NotifPrefs) -> [Entry] {
+        let base = "\(idPrefix)upkeep-\(item.id)"
+        var out: [Entry] = []
+        func add(_ key: String, _ date: Date, _ daysBefore: Int, _ body: String) {
+            guard let fire = fireDate(date, daysBefore: daysBefore, timed: false, prefs) else { return }
+            out.append(Entry(id: "\(base)-\(key)", date: fire, title: item.name, body: body, category: .upkeep))
+        }
+        if let ends = item.warrantyEnds {
+            for days in [30, 7] {
+                add("warranty\(days)", ends, days, "Warranty ends \(Self.when(days)). Check for anything it should cover.")
+            }
+        }
+        if let by = item.returnBy {
+            for days in [3, 0] { add("return\(days)", by, days, "Last day to return it is \(Self.when(days))") }
+        }
+        // Only worth asking when something depends on it.
+        if item.tracksDistance, let last = item.readings.last,
+           chores.contains(where: { $0.upkeepItemId == item.id && $0.dueDistance != nil && !$0.isCompleted }) {
+            add("odometer", last.date, -UpkeepSchedule.readingMaxAgeDays,
+                "What's on the odometer? A new reading keeps its reminders right.")
+        }
+        return out
+    }
+
+    private func choreEntries(_ chore: ChoreDoc, _ category: NotifCategory, _ prefs: NotifPrefs) -> [Entry] {
         let cal = Calendar.current
-        switch chore.dueDateTypeEnum {
+        let (type, dueDate, timed, isEstimate) = chore.activeDue
+        let title = chore.upkeepItemId.flatMap { id in upkeep.first { $0.id == id } }
+            .map { "\($0.name): \(chore.titleSafe)" } ?? chore.titleSafe
+        switch type {
         case .specificDate:
-            guard let due = chore.dueDate else { return [] }
-            let timed = chore.hasDueTime == true
+            guard let due = dueDate else { return [] }
             let time = timed ? " at \(due.formatted(date: .omitted, time: .shortened))" : ""
-            return dated(.chores, id: chore.id, title: chore.titleSafe, date: due,
-                         timed: timed, prefs) { "Due \(Self.when($0))\(time)" }
+            return dated(category, id: chore.id, title: title, date: due,
+                         timed: timed, prefs) { "\(isEstimate ? "Probably due" : "Due") \(Self.when($0))\(time)" }
 
         case .week, .month:
             // One reminder when the period starts.
-            guard prefs.dayOf(.chores), let due = chore.dueDate else { return [] }
-            let isWeek = chore.dueDateTypeEnum == .week
+            guard prefs.dayOf(category), let due = dueDate else { return [] }
+            let isWeek = type == .week
             guard let start = cal.dateInterval(of: isWeek ? .weekOfYear : .month, for: due)?.start,
                   let fire = fireDate(start, daysBefore: 0, timed: false, prefs)
             else { return [] }
-            return [Entry(id: "\(idPrefix)chores-\(chore.id)-0", date: fire, title: chore.titleSafe,
-                          body: isWeek ? "Due this week" : "Due this month", category: .chores)]
+            return [Entry(id: "\(idPrefix)\(category.rawValue)-\(chore.id)-0", date: fire, title: title,
+                          body: isWeek ? "Due this week" : "Due this month", category: category)]
 
         case .none:
             return []

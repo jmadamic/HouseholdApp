@@ -8,6 +8,7 @@ struct ShoppingRowView: View {
     @EnvironmentObject private var householdCtrl: HouseholdController
     @EnvironmentObject private var router:        TabRouter
     @EnvironmentObject private var gardenStore:   GardenStore
+    @EnvironmentObject private var upkeepStore:   UpkeepStore
 
     let item: ShoppingItemDoc
     @State private var checkAnimating = false
@@ -66,6 +67,7 @@ struct ShoppingRowView: View {
                             .tagPill(.green)
                             .accessibilityLabel("\(plant.nameSafe) is growing in your garden, \(plant.readyLabel)")
                     }
+                    if let upkeep = upkeepStore.item(item.upkeepItemId) { UpkeepItemBadge(item: upkeep) }
                     if let mealId = item.mealId, let mealName = item.mealName {
                         // Link back to the meal this ingredient belongs to.
                         Button {

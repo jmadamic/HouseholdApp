@@ -8,6 +8,7 @@ struct ChoreListView: View {
     @EnvironmentObject private var categoryStore: CategoryStore
     @EnvironmentObject private var householdCtrl: HouseholdController
     @EnvironmentObject private var undoCenter:    UndoCenter
+    @EnvironmentObject private var router:        TabRouter
 
     @State private var filterIndex     = -2   // -2=All, 0+=member
     @State private var showingAddChore = false
@@ -19,8 +20,10 @@ struct ChoreListView: View {
     private var householdId: String { householdCtrl.household?.id ?? "" }
 
     private var filteredChores: [ChoreDoc] {
-        guard filterIndex >= 0 else { return choreStore.chores }
-        return choreStore.chores.filter {
+        // Upkeep tasks can be kept to their own tab.
+        let shown = choreStore.chores.filter { $0.hiddenFromChores != true }
+        guard filterIndex >= 0 else { return shown }
+        return shown.filter {
             $0.assignedToMembers.isEmpty || $0.assignedToMembers.contains(filterIndex)
         }
     }
@@ -61,7 +64,7 @@ struct ChoreListView: View {
                 .listSectionSpacing(.compact)
                 .overlay {
                     if filteredChores.isEmpty {
-                        if choreStore.chores.isEmpty {
+                        if !choreStore.chores.contains(where: { $0.hiddenFromChores != true }) {
                             ContentUnavailableView("No Chores", systemImage: "checkmark.seal.fill",
                                                   description: Text("Tap + to add a chore, or the mic to say it. Repeating chores come back on their own once they're done."))
                         } else {
@@ -125,6 +128,7 @@ struct ChoreListView: View {
             .tint(.orange)
         } else {
             Button {
+                if chore.upkeepItemId != nil { router.taskToLog = chore; return }
                 choreStore.markComplete(chore, byMemberIndex: appSettings.myMemberIndex, householdId: householdId)
             } label: { Label("Done", systemImage: "checkmark") }
             .tint(.green)
