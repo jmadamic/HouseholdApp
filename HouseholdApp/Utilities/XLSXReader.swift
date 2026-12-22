@@ -99,6 +99,7 @@ enum XLSXReader {
         let sheetsMeta = try WorkbookParser.parse(try part("xl/workbook.xml"))
         let rels = try RelsParser.parse(try part("xl/_rels/workbook.xml.rels"))
 
+        guard sheetsMeta.count <= ZipArchive.maxSheets else { throw XLSXError.tooLarge }
         var sheets: [XLSXSheet] = []
         for meta in sheetsMeta {
             guard let target = rels[meta.rId] else { continue }
@@ -128,6 +129,8 @@ private enum ZipArchive {
     /// front, so cap it: a damaged or crafted file claiming gigabytes would
     /// otherwise take the app down. A meal plan is a few hundred KB unpacked.
     static let maxPartSize = 64 * 1024 * 1024
+    /// Several sheets can point at one big part, so cap how many are read.
+    static let maxSheets = 50
 
     static func entries(in data: Data) throws -> [String: ZipEntry] {
         let bytes = [UInt8](data)
@@ -190,6 +193,7 @@ private enum ZipArchive {
         case 8:
             guard entry.uncompressedSize > 0 else { return Data() }
             guard entry.uncompressedSize <= maxPartSize else { throw XLSXError.tooLarge }
+            guard !compressed.isEmpty else { throw XLSXError.inflateFailed(entry.name) }
             var dst = [UInt8](repeating: 0, count: entry.uncompressedSize)
             let written = compressed.withUnsafeBufferPointer { src in
                 dst.withUnsafeMutableBufferPointer { dstBuf in
@@ -287,7 +291,13 @@ private final class SharedStringsParser: NSObject, XMLParserDelegate {
 
 /// One worksheet → sparse grid of cells.
 private final class SheetParser: NSObject, XMLParserDelegate {
+    /// The grid is filled out to the furthest cell, and a cell's position
+    /// comes from the file, so one stray reference could claim gigabytes.
+    static let maxRows = 20_000
+    static let maxColumns = 500
+
     private let shared: [String]
+    private var outOfRange = false
     private var rows: [[XLSXCell?]] = []
 
     private var currentRow = -1
@@ -304,7 +314,9 @@ private final class SheetParser: NSObject, XMLParserDelegate {
         let p = SheetParser(shared: shared)
         let parser = XMLParser(data: data)
         parser.delegate = p
-        guard parser.parse() else { throw XLSXError.malformed("worksheet") }
+        let finished = parser.parse()
+        if p.outOfRange { throw XLSXError.tooLarge }
+        guard finished else { throw XLSXError.malformed("worksheet") }
         return p.rows
     }
 
@@ -312,7 +324,7 @@ private final class SheetParser: NSObject, XMLParserDelegate {
                 qualifiedName: String?, attributes: [String: String]) {
         switch name {
         case "row":
-            if let r = attributes["r"], let n = Int(r) { currentRow = n - 1 } else { currentRow += 1 }
+            if let r = attributes["r"], let n = Int(r), (1...10_000_000).contains(n) { currentRow = n - 1 } else { currentRow += 1 }
             currentCol = -1
         case "c":
             if let ref = attributes["r"], let (r, c) = SheetParser.parseRef(ref) {
@@ -353,7 +365,7 @@ private final class SheetParser: NSObject, XMLParserDelegate {
     private func valueFor(_ raw: String) -> XLSXCell {
         switch cellType {
         case "s":
-            if let i = Int(raw), i < shared.count { return .text(shared[i]) }
+            if let i = Int(raw), shared.indices.contains(i) { return .text(shared[i]) }
             return .text("")
         case "b":
             return .bool(raw == "1")
@@ -367,6 +379,7 @@ private final class SheetParser: NSObject, XMLParserDelegate {
 
     private func store(_ cell: XLSXCell) {
         guard currentRow >= 0, currentCol >= 0 else { return }
+        guard currentRow < Self.maxRows, currentCol < Self.maxColumns else { outOfRange = true; return }
         while rows.count <= currentRow { rows.append([]) }
         while rows[currentRow].count <= currentCol { rows[currentRow].append(nil) }
         rows[currentRow][currentCol] = cell
@@ -377,7 +390,9 @@ private final class SheetParser: NSObject, XMLParserDelegate {
         var col = 0
         var digits = ""
         for ch in ref {
-            if ch.isLetter, let a = ch.uppercased().unicodeScalars.first?.value {
+            if ch.isASCII, ch.isLetter, let a = ch.uppercased().unicodeScalars.first?.value {
+                // Excel stops at XFD; past that, more letters would overflow.
+                guard col <= 16_384 else { return nil }
                 col = col * 26 + Int(a - 64)
             } else if ch.isNumber {
                 digits.append(ch)

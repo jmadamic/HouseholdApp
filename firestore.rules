@@ -100,7 +100,8 @@ service cloud.firestore {
     }
     function validHousehold(d) {
       return d.keys().size() <= 20 && txt(d, 'name', 100) && arr(d, 'memberIds', 20) &&
-             arr(d, 'memberNames', 20) && obj(d, 'accounts', 25) && obj(d, 'joinCodes', 200);
+             arr(d, 'memberNames', 20) && obj(d, 'accounts', 25) && obj(d, 'joinCodes', 200) &&
+             txt(d, 'inviteCode', 20) && txt(d, 'ownerId', 200) && obj(d, 'premium', 10);
     }
 
     // ── Households per account ─────────────────────────────────────────────
@@ -133,7 +134,7 @@ service cloud.firestore {
                        getAfter(usageDoc(request.auth.uid)).data.households ==
                          householdsBefore(request.auth.uid) + 1;
 
-      // Updates, two paths:
+      // Updates, three paths:
       //  1. A member may update, but can't change the owner, and the only
       //     change they can make to memberIds is removing themselves (leave).
       //  2. Self-join: a signed-in non-member adds ONLY themselves, removes
@@ -144,6 +145,9 @@ service cloud.firestore {
       //     changed. It is keyed by uid (and a joiner may only touch their
       //     own key) because a single shared field would still hold the last
       //     joiner's code, letting the next account join without one.
+      //  3. The owner, while still a member, removes exactly one other account.
+      //     The invite code must change in the same write, or that person
+      //     could walk straight back in with it.
       allow update: if request.auth != null && validHousehold(request.resource.data) && (
                        (request.auth.uid in resource.data.memberIds &&
                         request.resource.data.ownerId == resource.data.ownerId &&
@@ -156,16 +160,24 @@ service cloud.firestore {
                         request.resource.data.memberIds.size() ==
                           resource.data.memberIds.size() + 1 &&
                         request.resource.data.memberIds.hasAll(resource.data.memberIds) &&
-                        request.auth.uid in request.resource.data.memberIds)
+                        request.auth.uid in request.resource.data.memberIds) ||
+                       (request.auth.uid == resource.data.ownerId &&
+                        request.auth.uid in resource.data.memberIds &&
+                        request.auth.uid in request.resource.data.memberIds &&
+                        request.resource.data.ownerId == resource.data.ownerId &&
+                        request.resource.data.memberIds.size() ==
+                          resource.data.memberIds.size() - 1 &&
+                        resource.data.memberIds.hasAll(request.resource.data.memberIds) &&
+                        request.resource.data.inviteCode != resource.data.inviteCode)
                     );
 
-      // Allow delete if owner, or if the user is the last remaining member
-      // (last member leaving triggers full household cleanup from the client).
-      allow delete: if request.auth != null && (
-                       request.auth.uid == resource.data.ownerId ||
-                       (resource.data.memberIds.size() == 1 &&
-                        resource.data.memberIds[0] == request.auth.uid)
-                    );
+      // Only the last remaining member may delete (their leaving triggers the
+      // full cleanup from the client). Being the owner isn't enough: until
+      // Dec 2026 it was, so an owner who had left could still delete the
+      // household out from under everyone in it.
+      allow delete: if request.auth != null &&
+                       resource.data.memberIds.size() == 1 &&
+                       resource.data.memberIds[0] == request.auth.uid;
 
       // Subcollections: members only, and new or changed documents must be
       // within the size limits above. Deletes skip the size check.
@@ -344,7 +356,7 @@ service cloud.firestore {
     //
     // Two legal create paths:
     //   1. Same-batch household creation: getAfter() sees the household doc
-    //      being written in this batch; caller must be its owner.
+    //      being written in this batch; caller must be in it.
     //   2. Rotating a code on an existing household: caller must be a member.
     match /invites/{code} {
       // get-by-code only. `list` stays denied so a signed-in user cannot
@@ -354,10 +366,8 @@ service cloud.firestore {
       // The invite's ID must be the household's own (post-write) inviteCode,
       // so a member can't mint extra codes that outlive a code change.
       allow create: if request.auth != null &&
-                       getAfter(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.inviteCode == code && (
-                       getAfter(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.ownerId == request.auth.uid ||
-                       isMember(request.resource.data.householdId)
-                    );
+                       getAfter(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.inviteCode == code &&
+                       request.auth.uid in getAfter(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.memberIds;
       allow delete: if request.auth != null &&
                        isMember(resource.data.householdId);
       allow update: if false;

@@ -167,8 +167,8 @@ def check_write_usage():
 # Mirrors the size limits in firestore.rules (txt = string length, arr = list
 # length, obj = map size; "fields" = most top-level fields). Keep in step.
 LIMITS = {
-    "households":   {"fields": 20, "txt": {"name": 100},
-                     "arr": {"memberIds": 20, "memberNames": 20}, "obj": {"accounts": 25, "joinCodes": 200}},
+    "households":   {"fields": 20, "txt": {"name": 100, "inviteCode": 20, "ownerId": 200},
+                     "arr": {"memberIds": 20, "memberNames": 20}, "obj": {"accounts": 25, "joinCodes": 200, "premium": 10}},
     "chores":       {"txt": {"title": 500, "notes": 20000, "categoryId": 200, "tripId": 200,
                              "upkeepItemId": 200},
                      "arr": {"completedByMembers": 50, "supplies": 50}},
@@ -599,6 +599,8 @@ try:
             "photoIds": {"arrayValue": {"values": [s(f"p{i}") for i in range(11)]}}}}}]), 403)
     expect("member names the household with 101 characters",
            commit(joiner_token, [update({"name": s("x" * 101)}, ["name"])]), 403)
+    expect("member sets a 21-character invite code",
+           commit(joiner_token, [update({"inviteCode": s("X" * 21)}, ["inviteCode"])]), 403)
     expect("member deletes the chore", commit(joiner_token, [{"delete": item("chores", "limits")}]), 200)
 
     # ── Upkeep ─────────────────────────────────────────────────────────────
@@ -617,7 +619,10 @@ try:
         record({"photoIds": {"arrayValue": {"values": [s(f"p{i}") for i in range(11)]}}})]), 403)
 
     # ── Leave, change the code, and the old code must stop working ─────────
-    expect("member leaves", commit(joiner_token, [update({}, [], remove_member(joiner))]), 200)
+    expect("owner deletes a household others are in", commit(owner_token, [{"delete": household}]), 403)
+    # As the app does it: the uid, their email and their join code together.
+    expect("member leaves", commit(joiner_token, [update(
+        {}, [f"accounts.`{joiner}`", f"joinCodes.`{joiner}`"], remove_member(joiner))]), 200)
     expect("ex-member changes a service record", commit(joiner_token, [record()]), 403)
     expect("ex-member deletes an upkeep item", commit(joiner_token, [{"delete": item("upkeepItems", "upkeep")}]), 403)
     expect("owner deletes the upkeep item and record", commit(owner_token, [
@@ -633,6 +638,31 @@ try:
         {"transform": {"document": household, "fieldTransforms": add_member(joiner)}}]), 403)
     expect("ex-member rejoins with the old code", join(joiner_token, joiner, old_code), 403)
     expect("rejoin with the new code", join(joiner_token, joiner, code), 200)
+
+    # ── The owner removes someone, which must change the invite code ───────
+    def swap_code(old, new):
+        return [{"delete": invite(old)},
+                {"update": {"name": invite(new), "fields": {"householdId": s(hid)}},
+                 "currentDocument": {"exists": False}}]
+    gone = [f"accounts.`{joiner}`", f"joinCodes.`{joiner}`"]
+    expect("owner removes a member, keeping the invite code",
+           commit(owner_token, [update({}, gone, remove_member(joiner))]), 403)
+    old_code, new = code, new_code()
+    removed = commit(owner_token, [
+        update({"inviteCode": s(new)}, ["inviteCode", *gone], remove_member(joiner)), *swap_code(old_code, new)])
+    if removed == 200:
+        code = new
+    expect("owner removes a member and changes the code", removed, 200)
+    expect("removed member reads the household", call(f"{BASE}/households/{hid}", token=joiner_token)[0], 403)
+    expect("removed member rejoins with the old code", join(joiner_token, joiner, old_code), 403)
+
+    # ── An owner who has left has no say over the household ────────────────
+    expect("removed member is invited back", join(joiner_token, joiner, code), 200)
+    expect("owner leaves", commit(owner_token, [update({}, [], remove_member(owner))]), 200)
+    expect("owner who left deletes the household", commit(owner_token, [{"delete": household}]), 403)
+    expect("owner who left removes a member", commit(owner_token, [
+        update({"inviteCode": s(new_code())}, ["inviteCode"], remove_member(joiner))]), 403)
+    expect("owner rejoins", join(owner_token, owner, code), 200)
     expect("member leaves again", commit(joiner_token, [update({}, [], remove_member(joiner))]), 200)
 except QuotaExhausted:
     pass
@@ -641,6 +671,10 @@ finally:
     if not quota_exhausted:
         for p in list(photos_left):   # only if a delete check above failed
             expect(f"cleanup: owner deletes leftover photo {p}", delete_photo(owner_token, p), 200)
+        # Only the last member may delete, so if a check above failed partway,
+        # get the owner in and the joiner out first (refused when already so).
+        join(owner_token, owner, code)
+        commit(joiner_token, [update({}, [], remove_member(joiner))])
         expect("cleanup: owner deletes invite + household + its photo counter", commit(owner_token, [
             {"delete": invite(code)}, {"delete": household_usage()}, {"delete": household}]), 200)
         check_admin = admin_token()

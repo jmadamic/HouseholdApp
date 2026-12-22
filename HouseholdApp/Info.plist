@@ -68,7 +68,7 @@
     <key>NSMicrophoneUsageDescription</key>
     <string>Lets you add chores and shopping items by speaking instead of typing.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>Turns what you say into a chore or shopping item. Speech is transcribed on this device.</string>
+    <string>Turns what you say into a chore or shopping item. Speech is transcribed on this device when it supports that.</string>
 
     <!-- Blank launch screen (no storyboard needed for SwiftUI) -->
     <!-- Export compliance: the app only uses encryption built into iOS

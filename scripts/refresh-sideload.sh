@@ -31,11 +31,20 @@ mkdir -p "$LOG_DIR"
 mkdir -p "$STAMP_DIR"
 
 # ── Devices ───────────────────────────────────────────────────────────────────
-# Format: "<friendly name>:<ECID (for xcodebuild)>:<devicectl UDID>"
-DEVICES=(
-  "Jordan iPhone:00008101-000838881AE1001E:3A79D817-0BFF-5B15-AC01-2C48628788C4"
-  "Wife iPhone:00008140-001A74A92678801C:8F9616CB-0E07-5556-B119-18859D9433F2"
-)
+# One per line in phones.conf (outside the repo, which is public):
+#   <friendly name>:<ECID (for xcodebuild)>:<devicectl UDID>
+# Lines starting with # are ignored, so a phone can be paused that way.
+PHONES_FILE="$STAMP_DIR/phones.conf"
+DEVICES=()
+if [ -f "$PHONES_FILE" ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ""|\#*) ;; *) DEVICES+=("$line") ;; esac
+  done < "$PHONES_FILE"
+fi
+if [ "${#DEVICES[@]}" -eq 0 ]; then
+  echo "[$(date "+%Y-%m-%d %H:%M:%S")] No phones listed in $PHONES_FILE"
+  exit 1
+fi
 
 # Located by glob: the DerivedData hash changes if the project is moved or
 # DerivedData is cleared, and a hardcoded path would silently install nothing.
