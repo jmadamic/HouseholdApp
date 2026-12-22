@@ -98,7 +98,9 @@ struct SavedMealsView: View {
                 .font(.body)
                 .foregroundStyle(.blue)
         }
-        .accessibilityElement(children: .contain)
+        // One element, so the row's button reads this summary rather than
+        // its children's text run together (see ShoppingRowView).
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(saved.name), \(saved.mealTypeEnum.label), \(saved.ingredientNames.count) ingredients. Tap to plan.")
     }
 

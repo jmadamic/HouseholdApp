@@ -40,7 +40,11 @@
 </main>
 <script>
   // The code is in the #fragment, which browsers never send to the server.
-  var code = decodeURIComponent(location.hash.slice(1)).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  // A mangled link (a stray "%") makes decodeURIComponent throw; fall back
+  // to the raw fragment so the page still shows something.
+  var raw = location.hash.slice(1);
+  try { raw = decodeURIComponent(raw); } catch (e) {}
+  var code = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (code.length >= 6 && code.length <= 12) {
     document.getElementById("code").textContent = code;
     document.getElementById("open").href = "householdapp://join/" + code;

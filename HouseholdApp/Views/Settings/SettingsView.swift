@@ -129,7 +129,7 @@ struct SettingsView: View {
                     Image(systemName: "house.fill").font(.title3)
                 }
             }
-            .foregroundStyle(color)
+            .readableText(color, wash: 0.12)   // initials are text: keep 4.5:1
             .frame(width: 52, height: 52)
             .background(color.opacity(0.12), in: Circle())
             .accessibilityHidden(true)

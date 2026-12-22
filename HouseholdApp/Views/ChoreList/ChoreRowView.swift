@@ -46,14 +46,39 @@ struct ChoreRowView: View {
             }
         }
         .opacity(chore.isCompleted ? 0.6 : 1.0)
-        .accessibilityElement(children: .contain)
+        // One element: `.rowTap` wraps the row in a Button, which otherwise
+        // reads its children's text run together and drops this summary.
+        // The check button and Upkeep link become actions (swipe up/down).
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilitySummary)
+        .accessibilityActions {
+            Button(chore.isCompleted ? "Mark not done"
+                   : chore.upkeepItemId != nil ? "Log as done" : "Mark done") { toggle() }
+            if let item = upkeepStore.item(chore.upkeepItemId) {
+                Button("Open \(item.name) in Upkeep") { router.openUpkeepItem(item.id) }
+            }
+        }
+    }
+
+    private func toggle() {
+        if !chore.isCompleted, chore.upkeepItemId != nil { router.taskToLog = chore; return }
+        if chore.isCompleted {
+            choreStore.markIncomplete(chore, householdId: householdId)
+        } else {
+            choreStore.markComplete(chore, byMemberIndex: appSettings.myMemberIndex, householdId: householdId)
+        }
     }
 
     /// One sentence VoiceOver summary: title, status, due date, assignee.
     private var accessibilitySummary: String {
         var parts = [chore.titleSafe]
         parts.append(chore.isCompleted ? "completed" : "not completed")
+        if let cat = category { parts.append(cat.nameSafe) }
+        if chore.isGardening == true { parts.append("gardening") }
+        if let item = upkeepStore.item(chore.upkeepItemId) { parts.append("for \(item.name)") }
+        if chore.isRepeating, let repeats = UpkeepSchedule.repeatLabel(chore, unit: upkeepStore.item(chore.upkeepItemId)?.unit ?? .km) {
+            parts.append(repeats.lowercased())
+        }
         if let label = chore.dueDateLabel {
             parts.append(chore.isOverdue ? "overdue, was due \(label)" : "due \(label)")
         }
@@ -78,11 +103,7 @@ struct ChoreRowView: View {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                 checkAnimating = false
-                if chore.isCompleted {
-                    choreStore.markIncomplete(chore, householdId: householdId)
-                } else {
-                    choreStore.markComplete(chore, byMemberIndex: appSettings.myMemberIndex, householdId: householdId)
-                }
+                toggle()
             }
         } label: {
             Image(systemName: chore.isCompleted ? "checkmark.circle.fill" : "circle")

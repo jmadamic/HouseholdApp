@@ -19,6 +19,9 @@ struct MealFormView: View {
     var isPrefilledDraft: Bool = false
 
     // Stable ID up front so grocery items created mid-edit link correctly.
+    /// The fields as loaded, to tell an edited form from an untouched one.
+    @State private var cleanDraft: String? = nil
+    private var draftSnapshot: String { String(describing: [name, day, mealType, selectedMembers.sorted(), ingredients, newIngredient, notes, tripId, recipeURL, instructions] as [Any?]) }
     @State private var mealId          = UUID().uuidString
     @State private var name            = ""
     @State private var day             = Calendar.current.startOfDay(for: .now)
@@ -157,7 +160,12 @@ struct MealFormView: View {
                     Button("Save") { saveTapped() }.disabled(photos.isUploading).fontWeight(.semibold)
                 }
             }
-            .onAppear(perform: populate)
+            .onAppear {
+                populate()
+                if cleanDraft == nil { cleanDraft = draftSnapshot }
+            }
+            // Once edited, a stray swipe can't throw the form away; Cancel still can.
+            .interactiveDismissDisabled(cleanDraft != nil && cleanDraft != draftSnapshot)
         }
     }
 
@@ -203,7 +211,8 @@ struct MealFormView: View {
 
             if onList {
                 // Already a shopping item from an earlier save — just show it.
-                Label("On list", systemImage: "cart.fill")
+                // `have` turns true once it's checked off the shopping list.
+                Label(needs ? "On list" : "Bought", systemImage: needs ? "cart.fill" : "checkmark.circle.fill")
                     .font(.caption).foregroundStyle(.secondary)
                     .labelStyle(.titleAndIcon)
             } else {

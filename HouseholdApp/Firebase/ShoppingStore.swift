@@ -14,6 +14,10 @@ final class ShoppingStore: ObservableObject {
     @Published private(set) var items: [ShoppingItemDoc] = []
     @Published var errorMessage: String?
 
+    /// Told when an item from a meal is bought, so the meal shows it.
+    /// Set in HouseholdAppApp.startStores.
+    weak var mealStore: MealStore?
+
     private var listener: ListenerRegistration?
     private var hasCleanedUp = false
     private var db: Firestore { Firestore.firestore() }
@@ -62,6 +66,7 @@ final class ShoppingStore: ObservableObject {
         updated.isPurchased = true
         updated.purchasedAt = Date()
         save(updated, householdId: householdId)
+        mealStore?.syncIngredients(for: updated, bought: true, shopping: items, householdId: householdId)
     }
 
     func markUnpurchased(_ item: ShoppingItemDoc, householdId: String) {
@@ -69,6 +74,7 @@ final class ShoppingStore: ObservableObject {
         updated.isPurchased = false
         updated.purchasedAt = nil
         save(updated, householdId: householdId)
+        mealStore?.syncIngredients(for: updated, bought: false, shopping: items, householdId: householdId)
     }
 
     // MARK: - Auto-cleanup

@@ -64,6 +64,8 @@ struct CategoryFormView: View {
                                             .foregroundStyle(.white)
                                             .opacity(color == c ? 1 : 0)
                                     )
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(colorNames[i])

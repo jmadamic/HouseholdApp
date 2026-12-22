@@ -197,7 +197,9 @@ struct GardenView: View {
             Spacer()
         }
         .opacity(done ? 0.6 : 1.0)
-        .accessibilityElement(children: .contain)
+        // One element, so the row's button reads this summary rather than
+        // its children's text run together (see ShoppingRowView).
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(plant.nameSafe), \(plant.readyLabel)\(remaining > 1 && !done ? ", \(remaining - 1) more harvests coming" : "")\(plant.photoIds?.isEmpty == false ? ", has photos" : "")")
     }
 

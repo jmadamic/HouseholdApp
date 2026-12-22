@@ -9,6 +9,9 @@ struct TripFormView: View {
 
     let trip: TripDoc?
 
+    /// The fields as loaded, to tell an edited form from an untouched one.
+    @State private var cleanDraft: String? = nil
+    private var draftSnapshot: String { String(describing: [name, startDate, endDate, notes, customReminders, reminderDays.sorted(), reminderTime] as [Any?]) }
     @State private var name      = ""
     @State private var startDate = Calendar.current.startOfDay(for: .now)
     @State private var endDate   = Calendar.current.startOfDay(for: .now)
@@ -54,7 +57,12 @@ struct TripFormView: View {
                     Button("Save") { save() }.disabled(!isValid).fontWeight(.semibold)
                 }
             }
-            .onAppear(perform: populate)
+            .onAppear {
+                populate()
+                if cleanDraft == nil { cleanDraft = draftSnapshot }
+            }
+            // Once edited, a stray swipe can't throw the form away; Cancel still can.
+            .interactiveDismissDisabled(cleanDraft != nil && cleanDraft != draftSnapshot)
             .onChange(of: startDate) { _, newStart in
                 if endDate < newStart { endDate = newStart }
             }

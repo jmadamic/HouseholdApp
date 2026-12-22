@@ -141,7 +141,9 @@ struct WishListView: View {
             AssigneeBadges(indices: wish.assignedToMembers)
         }
         .opacity(done ? 0.6 : 1.0)
-        .accessibilityElement(children: .contain)
+        // One element, so the row's button reads this summary rather than
+        // its children's text run together (see ShoppingRowView).
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(wish.nameSafe), \(wish.statusEnum.label). \(wish.summaryLabel)\(wish.photoIds?.isEmpty == false ? ", has photos" : "")")
     }
 }

@@ -15,6 +15,9 @@ struct PlantFormView: View {
     /// A new plant handed over already filled in (voice entry): titled "New Plant".
     var isPrefilledDraft: Bool = false
 
+    /// The fields as loaded, to tell an edited form from an untouched one.
+    @State private var cleanDraft: String? = nil
+    private var draftSnapshot: String { String(describing: [name, quantity, harvests, alwaysReady, trackPlantedDate, plantedAt, notes] as [Any?]) }
     @State private var name              = ""
     @State private var quantity          = ""
     @State private var harvests: [PlantHarvest] = [PlantHarvest(expectedDate: Calendar.current.startOfDay(for: .now))]
@@ -111,7 +114,12 @@ struct PlantFormView: View {
                     Button("Save") { save() }.disabled(!isValid || photos.isUploading).fontWeight(.semibold)
                 }
             }
-            .onAppear(perform: populate)
+            .onAppear {
+                populate()
+                if cleanDraft == nil { cleanDraft = draftSnapshot }
+            }
+            // Once edited, a stray swipe can't throw the form away; Cancel still can.
+            .interactiveDismissDisabled(cleanDraft != nil && cleanDraft != draftSnapshot)
         }
     }
 

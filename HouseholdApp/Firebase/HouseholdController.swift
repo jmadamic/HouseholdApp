@@ -290,9 +290,12 @@ final class HouseholdController: ObservableObject {
                 // Last member leaving — delete everything.
                 try await deleteHousehold(id: id, inviteCode: current.inviteCode)
             } else {
-                // Others remain — just remove ourselves.
+                // Others remain — just remove ourselves, with our email
+                // (accounts) and join code, as Delete Account does.
                 try await db.collection("households").document(id).updateData([
-                    "memberIds": FieldValue.arrayRemove([uid])
+                    "memberIds": FieldValue.arrayRemove([uid]),
+                    "accounts.\(uid)": FieldValue.delete(),
+                    "joinCodes.\(uid)": FieldValue.delete(),
                 ])
             }
             clearCurrentHousehold()

@@ -58,7 +58,7 @@ struct TripDetailView: View {
                     TextField("Add item to pack", text: $newItemName)
                         .onSubmit(addItem)
                         .submitLabel(.done)
-                    Picker("", selection: $newItemSection) {
+                    Picker("Section", selection: $newItemSection) {
                         ForEach(appSettings.packingSections, id: \.self) { section in
                             Text(section).tag(section)
                         }
