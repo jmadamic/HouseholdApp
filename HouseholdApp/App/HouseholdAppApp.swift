@@ -189,6 +189,7 @@ struct HouseholdAppApp: App {
         choreStore.startListening(householdId: hid)
         categoryStore.startListening(householdId: hid)
         categoryStore.seedDefaults(householdId: hid)
+        shoppingStore.mealStore = mealStore
         shoppingStore.startListening(householdId: hid)
         mealStore.startListening(householdId: hid)
         savedMealStore.startListening(householdId: hid)

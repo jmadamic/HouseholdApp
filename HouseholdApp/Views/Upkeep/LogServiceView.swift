@@ -18,6 +18,9 @@ struct LogServiceView: View {
     var chore: ChoreDoc? = nil
     var record: ServiceRecordDoc? = nil
 
+    /// The fields as loaded, to tell an edited form from an untouched one.
+    @State private var cleanDraft: String? = nil
+    private var draftSnapshot: String { String(describing: [title, date, cost, odometer, doneBy, notes] as [Any?]) }
     @State private var title    = ""
     @State private var date     = Date()
     @State private var cost     = ""
@@ -97,7 +100,12 @@ struct LogServiceView: View {
                     Button("Save") { save() }.disabled(!isValid || photos.isUploading).fontWeight(.semibold)
                 }
             }
-            .onAppear(perform: populate)
+            .onAppear {
+                populate()
+                if cleanDraft == nil { cleanDraft = draftSnapshot }
+            }
+            // Once edited, a stray swipe can't throw the form away; Cancel still can.
+            .interactiveDismissDisabled(cleanDraft != nil && cleanDraft != draftSnapshot)
         }
     }
 

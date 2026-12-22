@@ -143,7 +143,9 @@ struct PackingListView: View {
                     .foregroundStyle(packed == items.count ? .green : .secondary)
             }
         }
-        .accessibilityElement(children: .contain)
+        // One element, so the row's button reads this summary rather than
+        // its children's text run together (see ShoppingRowView).
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(trip.nameSafe), \(trip.dateRangeLabel), \(packed) of \(items.count) items packed\(reminderSummary(trip))")
     }
 }

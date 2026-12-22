@@ -33,7 +33,9 @@ struct MealRowView: View {
             AssigneeBadges(indices: meal.assignedToMembers)
         }
         .opacity(meal.isPast ? 0.6 : 1.0)
-        .accessibilityElement(children: .contain)
+        // One element, so the row's button reads this summary rather than
+        // its children's text run together (see ShoppingRowView).
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilitySummary)
     }
 

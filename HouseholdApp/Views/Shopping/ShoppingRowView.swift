@@ -24,11 +24,7 @@ struct ShoppingRowView: View {
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                     checkAnimating = false
-                    if item.isPurchased {
-                        shoppingStore.markUnpurchased(item, householdId: householdId)
-                    } else {
-                        shoppingStore.markPurchased(item, householdId: householdId)
-                    }
+                    toggle()
                 }
             } label: {
                 Image(systemName: item.isPurchased ? "checkmark.circle.fill" : "circle")
@@ -99,8 +95,28 @@ struct ShoppingRowView: View {
             }
         }
         .opacity(item.isPurchased ? 0.6 : 1.0)
-        .accessibilityElement(children: .contain)
+        // One element: `.rowTap` wraps the row in a Button, which reads its
+        // children's text run together and hides the buttons inside. So the
+        // summary is the name, and those buttons are actions (swipe up/down).
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilitySummary)
+        .accessibilityActions {
+            Button(item.isPurchased ? "Mark not purchased" : "Mark purchased") { toggle() }
+            if let mealId = item.mealId, let mealName = item.mealName {
+                Button("Open meal \(mealName)") { router.openMeal(mealId) }
+            }
+            if let upkeep = upkeepStore.item(item.upkeepItemId) {
+                Button("Open \(upkeep.name) in Upkeep") { router.openUpkeepItem(upkeep.id) }
+            }
+        }
+    }
+
+    private func toggle() {
+        if item.isPurchased {
+            shoppingStore.markUnpurchased(item, householdId: householdId)
+        } else {
+            shoppingStore.markPurchased(item, householdId: householdId)
+        }
     }
 
     /// One sentence VoiceOver summary: name, quantity, status, store, assignee.
@@ -109,7 +125,13 @@ struct ShoppingRowView: View {
         if let qty = item.quantitySafe { parts.append("quantity \(qty)") }
         if item.photoIds?.isEmpty == false { parts.append("has photos") }
         parts.append(item.isPurchased ? "purchased" : "not purchased")
+        if let type = item.itemType, !type.isEmpty { parts.append(type) }
+        if !item.isPurchased, let plant = gardenStore.readySoonPlant(matching: item.name) {
+            parts.append("\(plant.nameSafe) is growing in your garden, \(plant.readyLabel)")
+        }
         if let store = item.store, !store.isEmpty { parts.append("at \(store)") }
+        if let mealName = item.mealName, item.mealId != nil { parts.append("for the meal \(mealName)") }
+        if let upkeep = upkeepStore.item(item.upkeepItemId) { parts.append("for \(upkeep.name)") }
         if let needBy = item.needByLabel, !item.isPurchased {
             parts.append(item.isNeedByOverdue ? "overdue, needed \(needBy)" : "needed by \(needBy)")
         }

@@ -64,6 +64,44 @@ final class MealStore: ObservableObject {
         if !keepPhotos { PhotoStore.delete(ids: meal.photoIds ?? [], householdId: householdId) }
     }
 
+    /// A shopping item from a meal was checked off (or back on): mark that
+    /// ingredient bought (or needed) on the meal, so it stops showing as
+    /// "On list" and "1 needed". Only on that user action, never a snapshot.
+    func syncIngredients(for item: ShoppingItemDoc, bought: Bool,
+                         shopping: [ShoppingItemDoc], householdId: String) {
+        for meal in Self.ingredientUpdates(meals: meals, shopping: shopping, item: item, bought: bought) {
+            save(meal, householdId: householdId)
+        }
+    }
+
+    /// The meals that change, already changed. The item's own meal, plus any
+    /// upcoming meal that lists the same ingredient as on the list without a
+    /// shopping item of its own (the spreadsheet import links them to one).
+    nonisolated static func ingredientUpdates(meals: [MealDoc], shopping: [ShoppingItemDoc],
+                                              item: ShoppingItemDoc, bought: Bool) -> [MealDoc] {
+        guard let mealId = item.mealId else { return [] }
+        let key = ingredientKey(item.name)
+        let otherItems = shopping.filter { $0.id != item.id && !$0.isPurchased && ingredientKey($0.name) == key }
+        return meals.compactMap { meal in
+            let isOwn = meal.id == mealId
+            guard isOwn || (!meal.isPast && !otherItems.contains { $0.mealId == meal.id }) else { return nil }
+            var updated = meal
+            var changed = false
+            for i in updated.ingredients.indices
+            where updated.ingredients[i].addedToList
+                && ingredientKey(updated.ingredients[i].name) == key
+                && updated.ingredients[i].have != bought {
+                updated.ingredients[i].have = bought
+                changed = true
+            }
+            return changed ? updated : nil
+        }
+    }
+
+    nonisolated static func ingredientKey(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
     func setArchived(_ meal: MealDoc, _ archived: Bool, householdId: String) {
         var updated = meal
         updated.isArchived = archived ? true : nil

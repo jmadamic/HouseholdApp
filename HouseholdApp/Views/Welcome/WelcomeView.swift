@@ -404,7 +404,7 @@ private struct WhoAmIPage: View {
                         HStack(spacing: 12) {
                             Text(appSettings.memberInitials(at: index))
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(appSettings.memberColor(at: index))
+                                .readableText(appSettings.memberColor(at: index), wash: 0.12)
                                 .frame(width: 36, height: 36)
                                 .background(appSettings.memberColor(at: index).opacity(0.12), in: Circle())
                                 .accessibilityHidden(true)

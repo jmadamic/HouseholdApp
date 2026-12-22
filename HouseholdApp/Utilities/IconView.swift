@@ -224,6 +224,8 @@ struct IconPickerSection: View {
                                 iconName == icon ? accentColor : accentColor.opacity(0.12),
                                 in: RoundedRectangle(cornerRadius: 8)
                             )
+                            .frame(minWidth: 44, minHeight: 44)   // tap target, not the tile
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(icon.symbolSpokenName)
@@ -251,6 +253,8 @@ struct IconPickerSection: View {
                                 RoundedRectangle(cornerRadius: 8)
                                     .stroke(iconName == emoji ? accentColor : .clear, lineWidth: 2)
                             )
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(iconName == emoji ? .isSelected : [])

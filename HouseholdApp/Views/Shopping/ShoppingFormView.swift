@@ -19,6 +19,9 @@ struct ShoppingFormView: View {
     /// tab) rather than an existing saved item — affects the title only.
     var isPrefilledDraft: Bool = false
 
+    /// The fields as loaded, to tell an edited form from an untouched one.
+    @State private var cleanDraft: String? = nil
+    private var draftSnapshot: String { String(describing: [name, quantity, store, itemType, selectedMembers.sorted(), notes, hasNeedBy, needByDate, hasNeedByTime] as [Any?]) }
     @State private var name            = ""
     @State private var quantity        = ""
     @State private var store           = ""
@@ -155,7 +158,12 @@ struct ShoppingFormView: View {
                     Button("Save") { save() }.disabled(!isValid || photos.isUploading).fontWeight(.semibold)
                 }
             }
-            .onAppear(perform: populate)
+            .onAppear {
+                populate()
+                if cleanDraft == nil { cleanDraft = draftSnapshot }
+            }
+            // Once edited, a stray swipe can't throw the form away; Cancel still can.
+            .interactiveDismissDisabled(cleanDraft != nil && cleanDraft != draftSnapshot)
             .sheet(isPresented: $showingReadySoon) {
                 ReadySoonView { picked in
                     if name.trimmingCharacters(in: .whitespaces).isEmpty { name = picked }

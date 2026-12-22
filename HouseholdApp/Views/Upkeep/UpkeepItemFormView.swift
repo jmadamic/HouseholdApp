@@ -16,6 +16,9 @@ struct UpkeepItemFormView: View {
     var isPrefilledDraft = false
     var onAdd: (String) -> Void = { _ in }
 
+    /// The fields as loaded, to tell an edited form from an untouched one.
+    @State private var cleanDraft: String? = nil
+    private var draftSnapshot: String { String(describing: [name, kind, make, model, year, serial, unit, odometer, purchaseDate, price, store, returnBy, warrantyEnds, warrantyNotes, notes] as [Any?]) }
     @State private var name = ""
     @State private var kind = UpkeepKind.vehicle
     @State private var make = ""
@@ -122,7 +125,12 @@ struct UpkeepItemFormView: View {
                     Button("Save", action: save).disabled(name.nilIfBlank == nil).fontWeight(.semibold)
                 }
             }
-            .onAppear(perform: populate)
+            .onAppear {
+                populate()
+                if cleanDraft == nil { cleanDraft = draftSnapshot }
+            }
+            // Once edited, a stray swipe can't throw the form away; Cancel still can.
+            .interactiveDismissDisabled(cleanDraft != nil && cleanDraft != draftSnapshot)
         }
     }
 

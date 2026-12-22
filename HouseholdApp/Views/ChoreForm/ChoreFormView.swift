@@ -19,6 +19,9 @@ struct ChoreFormView: View {
     /// rather than an existing saved chore — affects the title only.
     var isPrefilledDraft: Bool = false
 
+    /// The fields as loaded, to tell an edited form from an untouched one.
+    @State private var cleanDraft: String? = nil
+    private var draftSnapshot: String { String(describing: [title, notes, selectedMembers.sorted(), dueDateType, dueDate, repeatInt, selectedCatId, tripId, hasDueTime, customRepeat, isGardening, byDistance, everyDistance, dueDistance, supplies, newSupply, showInChores] as [Any?]) }
     @State private var title           = ""
     @State private var notes           = ""
     @State private var selectedMembers: Set<Int> = []
@@ -190,7 +193,12 @@ struct ChoreFormView: View {
                     Button("Save") { save() }.disabled(!isValid).fontWeight(.semibold)
                 }
             }
-            .onAppear(perform: populate)
+            .onAppear {
+                populate()
+                if cleanDraft == nil { cleanDraft = draftSnapshot }
+            }
+            // Once edited, a stray swipe can't throw the form away; Cancel still can.
+            .interactiveDismissDisabled(cleanDraft != nil && cleanDraft != draftSnapshot)
             .sheet(isPresented: $showingAddCategory) {
                 CategoryFormView(category: nil)
             }
