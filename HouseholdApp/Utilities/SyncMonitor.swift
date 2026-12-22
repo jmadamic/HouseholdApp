@@ -51,7 +51,7 @@ final class SyncMonitor: ObservableObject {
     }
 
     private func tick() {
-        if waitStartedAt == nil {
+        if waitStartedAt == nil, !AuthController.isClearingDatabase {
             let started = Date()
             waitStartedAt = started
             Firestore.firestore().waitForPendingWrites { [weak self] _ in

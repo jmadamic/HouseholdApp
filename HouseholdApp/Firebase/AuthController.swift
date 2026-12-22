@@ -9,6 +9,7 @@
 import Foundation
 import FirebaseAuth
 import FirebaseCore
+import FirebaseFirestore
 import GoogleSignIn
 import UIKit
 import UserNotifications
@@ -285,6 +286,7 @@ final class AuthController: ObservableObject {
         GIDSignIn.sharedInstance.signOut()
         try? Auth.auth().signOut()
         Self.clearLocalData()
+        await Self.clearOfflineDatabase()
         await signInAnonymouslyIfNeeded()
         await households.endAccountDeletion()
         return true
@@ -296,14 +298,39 @@ final class AuthController: ObservableObject {
             UserDefaults.standard.removePersistentDomain(forName: bundleId)
         }
         PhotoCache.shared.removeAll()
+        ServiceHistoryExport.removeExports()
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+    }
+
+    /// Firestore keeps an offline copy of the household in its own database.
+    /// It can only be cleared on a stopped client; the next use of
+    /// `Firestore.firestore()` starts a fresh one. Nothing else may touch
+    /// Firestore in between: RootView is unmounted during a deletion, and
+    /// SyncMonitor checks the flag. Not done on Sign Out, where it would
+    /// throw away edits still waiting to sync.
+    private(set) static var isClearingDatabase = false
+
+    private static func clearOfflineDatabase() async {
+        isClearingDatabase = true
+        defer { isClearingDatabase = false }
+        let firestore = Firestore.firestore()
+        do {
+            try await firestore.terminate()
+            try await firestore.clearPersistence()
+        } catch {
+            #if DEBUG
+            print("[DeleteAccount] offline database not cleared: \(error)")
+            #endif
+        }
     }
 
     // ── Sign Out (back to anonymous) ───────────────────────────────────────────
     func signOut() {
         GIDSignIn.sharedInstance.signOut()
         try? Auth.auth().signOut()
+        PhotoCache.shared.removeAll()
+        ServiceHistoryExport.removeExports()
         // Re-enter anonymous mode.
         Task { await signInAnonymouslyIfNeeded() }
     }

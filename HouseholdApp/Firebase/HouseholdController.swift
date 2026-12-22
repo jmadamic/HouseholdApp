@@ -102,6 +102,9 @@ final class HouseholdController: ObservableObject {
         UserDefaults.standard.removeObject(forKey: householdIdKey)
         householdListener?.remove()
         household = nil
+        // Left, removed or signed out: its photos and exports go with it.
+        PhotoCache.shared.removeAll()
+        ServiceHistoryExport.removeExports()
     }
 
     // ── Find or create a household (silent, no UI) ────────────────────────────
@@ -304,6 +307,37 @@ final class HouseholdController: ObservableObject {
         }
     }
 
+    // ── Remove someone else's account ──────────────────────────────────────────
+    /// Only the owner may, and only while still a member (the rules check).
+    var canRemoveAccounts: Bool {
+        guard let household, let uid = Auth.auth().currentUser?.uid else { return false }
+        return household.ownerId == uid && household.memberIds.contains(uid)
+    }
+
+    /// Every account but this phone's.
+    var otherAccountIds: [String] {
+        let uid = Auth.auth().currentUser?.uid
+        return (household?.memberIds ?? []).filter { $0 != uid }
+    }
+
+    /// The invite code changes in the same batch (the rules insist), so the
+    /// removed person can't use the one they know to come back. Their phone
+    /// loses access at once and moves to a household of its own.
+    func removeAccount(_ uid: String) async {
+        guard canRemoveAccounts, otherAccountIds.contains(uid) else { return }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            try await replaceInviteCode(alsoUpdating: [
+                "memberIds": FieldValue.arrayRemove([uid]),
+                "accounts.\(uid)": FieldValue.delete(),
+                "joinCodes.\(uid)": FieldValue.delete(),
+            ])
+        } catch {
+            errorMessage = "Couldn't remove that account. \(error.localizedDescription)"
+        }
+    }
+
     // ── Delete account: remove this account from every household ─────────────
     // App Store guideline 5.1.1(v). For each household the account belongs to
     // (normally one, but an early personal household can linger): if it's the
@@ -465,22 +499,24 @@ final class HouseholdController: ObservableObject {
     // ── Replace the invite code ───────────────────────────────────────────────
     // The old code stops working at once. People who already joined stay.
     func rotateInviteCode() async {
+        do { try await replaceInviteCode() }
+        catch { errorMessage = "Couldn't change the invite code. \(error.localizedDescription)" }
+    }
+
+    private func replaceInviteCode(alsoUpdating changes: [String: Any] = [:]) async throws {
         guard let id = currentHouseholdId,
               let oldCode = household?.inviteCode else { return }
         let newCode = Self.generateInviteCode()
-        do {
-            let batch = db.batch()
-            batch.updateData(["inviteCode": newCode],
-                             forDocument: db.collection("households").document(id))
-            batch.deleteDocument(db.collection("invites").document(oldCode))
-            batch.setData([
-                "householdId": id,
-                "createdAt": FieldValue.serverTimestamp()
-            ], forDocument: db.collection("invites").document(newCode))
-            try await batch.commit()
-        } catch {
-            errorMessage = "Couldn't change the invite code. \(error.localizedDescription)"
-        }
+        var changes = changes
+        changes["inviteCode"] = newCode
+        let batch = db.batch()
+        batch.updateData(changes, forDocument: db.collection("households").document(id))
+        batch.deleteDocument(db.collection("invites").document(oldCode))
+        batch.setData([
+            "householdId": id,
+            "createdAt": FieldValue.serverTimestamp()
+        ], forDocument: db.collection("invites").document(newCode))
+        try await batch.commit()
     }
 
     // ── Invite code generator ─────────────────────────────────────────────────

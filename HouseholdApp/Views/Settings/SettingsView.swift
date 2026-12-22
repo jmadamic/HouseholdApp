@@ -424,6 +424,7 @@ private struct MembersSettingsPage: View {
 // MARK: - Household Sharing
 
 private struct SharingSettingsPage: View {
+    @EnvironmentObject private var appSettings:   AppSettings
     @EnvironmentObject private var householdCtrl: HouseholdController
 
     @State private var copiedCode = false
@@ -431,6 +432,8 @@ private struct SharingSettingsPage: View {
     @State private var showingJoinSheet = false
     @State private var joinCode = ""
     @State private var showingLeaveAlert = false
+    @State private var accountToRemove: String? = nil
+    @State private var showingRemoveAccountAlert = false
 
     var body: some View {
         Form {
@@ -476,6 +479,16 @@ private struct SharingSettingsPage: View {
                     Text("Share your invite code or link with the people you live with. Anyone with the code can see and change everything here, so get a new code if it reaches someone it shouldn't.")
                 }
 
+                if householdCtrl.canRemoveAccounts, !householdCtrl.otherAccountIds.isEmpty {
+                    Section {
+                        ForEach(householdCtrl.otherAccountIds, id: \.self) { accountRow($0) }
+                    } header: {
+                        Text("Other accounts")
+                    } footer: {
+                        Text("You created this household, so you can remove an account from it. The invite code changes when you do.")
+                    }
+                }
+
                 Section {
                     Button { joinCode = ""; showingJoinSheet = true } label: {
                         Label("Join a Different Household", systemImage: "person.badge.plus")
@@ -497,6 +510,12 @@ private struct SharingSettingsPage: View {
         } message: {
             Text("The current code stops working straight away. Everyone who has already joined stays in the household.")
         }
+        .alert("Remove Account?", isPresented: $showingRemoveAccountAlert, presenting: accountToRemove) { uid in
+            Button("Remove", role: .destructive) { Task { await householdCtrl.removeAccount(uid) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { uid in
+            Text("\(accountName(uid)) loses access to everything here straight away. What they added stays, and so does their name in Household Members. The invite code changes, so they can't rejoin unless you send them the new one.")
+        }
         .alert("Join a Household", isPresented: $showingJoinSheet) {
             TextField("Invite code", text: $joinCode)
                 .textInputAutocapitalization(.characters)
@@ -517,6 +536,36 @@ private struct SharingSettingsPage: View {
             Text(leaveMessage)
         }
         .settingsErrorAlert()
+    }
+
+    private func accountRow(_ uid: String) -> some View {
+        let email = householdCtrl.household?.accounts?[uid]?.email
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(accountName(uid))
+                if let email, email != accountName(uid) {
+                    Text(email).font(.caption).foregroundStyle(.secondary)
+                        .lineLimit(1).truncationMode(.middle)
+                }
+            }
+            Spacer()
+            Button(role: .destructive) { accountToRemove = uid; showingRemoveAccountAlert = true } label: {
+                Image(systemName: "minus.circle.fill").foregroundStyle(.red)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(householdCtrl.isBusy)
+            .accessibilityLabel("Remove \(accountName(uid)) from this household")
+        }
+    }
+
+    /// The member they picked under "I am", else their email. A guest who
+    /// picked nothing has neither.
+    private func accountName(_ uid: String) -> String {
+        let account = householdCtrl.household?.accounts?[uid]
+        if let index = account?.memberIndex, index < appSettings.members.count { return appSettings.memberName(at: index) }
+        return account?.email ?? "Guest account"
     }
 
     /// Leaving as the last account deletes the household, so say so.

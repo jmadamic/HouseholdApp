@@ -36,9 +36,15 @@ struct ServiceHistoryExport {
         return "\(safe.prefix(80)).\(ext)"
     }
 
+    private static var folder: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("ServiceExport", isDirectory: true)
+    }
+
+    static func removeExports() { try? FileManager.default.removeItem(at: folder) }
+
     func write(_ data: Data, ext: String) throws -> URL {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ServiceExport", isDirectory: true)
-        try? FileManager.default.removeItem(at: folder)   // only ever the latest export
+        let folder = Self.folder
+        Self.removeExports()   // only ever the latest export
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appendingPathComponent(fileName(ext))
         try data.write(to: url, options: .atomic)
