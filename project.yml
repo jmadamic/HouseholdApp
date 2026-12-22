@@ -84,7 +84,7 @@ targets:
         # this setting and rewrote the file on every generate.
         CODE_SIGN_ENTITLEMENTS: HouseholdApp/$(APP_ENTITLEMENTS)
         MARKETING_VERSION: "2.5"
-        CURRENT_PROJECT_VERSION: "5"
+        CURRENT_PROJECT_VERSION: "6"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: "9J27AKG53J"
         CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION: YES
