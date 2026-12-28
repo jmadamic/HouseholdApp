@@ -9,6 +9,7 @@ struct PlantFormView: View {
 
     @Environment(\.dismiss)           private var dismiss
     @EnvironmentObject private var gardenStore:   GardenStore
+    @EnvironmentObject private var plantStore:    HousePlantStore
     @EnvironmentObject private var householdCtrl: HouseholdController
 
     let plant: GardenPlantDoc?
@@ -17,7 +18,7 @@ struct PlantFormView: View {
 
     /// The fields as loaded, to tell an edited form from an untouched one.
     @State private var cleanDraft: String? = nil
-    private var draftSnapshot: String { String(describing: [name, quantity, harvests, alwaysReady, trackPlantedDate, plantedAt, notes] as [Any?]) }
+    private var draftSnapshot: String { String(describing: [name, quantity, harvests, alwaysReady, trackPlantedDate, plantedAt, notes, care] as [Any?]) }
     @State private var name              = ""
     @State private var quantity          = ""
     @State private var harvests: [PlantHarvest] = [PlantHarvest(expectedDate: Calendar.current.startOfDay(for: .now))]
@@ -25,6 +26,9 @@ struct PlantFormView: View {
     @State private var trackPlantedDate  = false
     @State private var plantedAt         = Calendar.current.startOfDay(for: .now)
     @State private var notes             = ""
+    @State private var newId = UUID().uuidString
+    @State private var care: [PlantCareDoc] = []
+    @State private var originalCare: [PlantCareDoc] = []
 
     @StateObject private var photos = PhotoDraft()
 
@@ -80,6 +84,8 @@ struct PlantFormView: View {
                         DatePicker("Planted", selection: $plantedAt, in: ...Date(), displayedComponents: .date)
                     }
                 }
+
+                PlantCareEditor(plantId: plant?.id ?? newId, care: $care)
 
                 PhotoSection(draft: photos)
 
@@ -154,7 +160,9 @@ struct PlantFormView: View {
 
     private func populate() {
         photos.start(ids: plant?.photoIds, householdId: householdId)
-        guard let p = plant else { return }
+        guard cleanDraft == nil, let p = plant else { return }
+        originalCare = plantStore.care(for: p.id)
+        care        = originalCare
         name        = p.name
         quantity    = p.quantity ?? ""
         alwaysReady = p.alwaysReady
@@ -170,7 +178,7 @@ struct PlantFormView: View {
 
     private func save() {
         var target = plant ?? GardenPlantDoc(
-            id: UUID().uuidString, name: "", quantity: nil,
+            id: newId, name: "", quantity: nil,
             expectedReadyDate: harvests.first?.expectedDate ?? .now,
             plantedAt: nil, notes: nil,
             isHarvested: false, harvestedAt: nil, createdAt: Date()
@@ -188,6 +196,7 @@ struct PlantFormView: View {
         // save() syncs the legacy single-harvest fields for older builds.
         target.photoIds      = photos.commit()
         gardenStore.save(target, householdId: householdId)
+        plantStore.saveCare(care, replacing: originalCare, householdId: householdId)
         dismiss()
     }
 }

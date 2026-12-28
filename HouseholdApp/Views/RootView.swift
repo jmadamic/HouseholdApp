@@ -31,7 +31,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .chores:   return "Repeating jobs and who's on them"
         case .shopping: return "A shared list, by store or type"
         case .meals:    return "Plan meals and add what's missing to Shopping"
-        case .garden:   return "What's planted and when it's ready"
+        case .garden:   return "What's growing, and care for indoor plants"
         case .packing:  return "Upcoming trips and what to pack"
         case .wishes:   return "Things you're shopping around for, with notes"
         case .upkeep:   return "Service history and warranties for cars, the house and appliances"
@@ -65,6 +65,8 @@ final class TabRouter: ObservableObject {
     @Published var mealToOpen: String? = nil
     /// Upkeep item the Upkeep tab should open.
     @Published var upkeepItemToOpen: String? = nil
+    /// Indoor or garden plant the Garden tab should open.
+    @Published var plantToOpen: String? = nil
     /// An upkeep task being finished. RootView shows the log sheet for it, so
     /// every list that can check it off (Chores, Garden, Trips) shares one.
     @Published var taskToLog: ChoreDoc? = nil
@@ -82,6 +84,11 @@ final class TabRouter: ObservableObject {
         upkeepItemToOpen = id
         selectedTab = AppTab.upkeep.rawValue
     }
+
+    func openPlant(_ id: String) {
+        plantToOpen = id
+        selectedTab = AppTab.garden.rawValue
+    }
 }
 
 /// "Deleted · Undo" banner shared by every list. Single-item deletes happen
@@ -93,6 +100,7 @@ final class UndoCenter: ObservableObject {
     struct Pending: Identifiable {
         let id = UUID()
         let message: String
+        let icon: String
         let undo: () -> Void
         /// Runs once Undo is no longer possible (timed out, or replaced by the
         /// next delete), never after Undo. Deleting a parent's photos waits
@@ -103,9 +111,9 @@ final class UndoCenter: ObservableObject {
     @Published private(set) var pending: Pending? = nil
     private var dismissTask: Task<Void, Never>? = nil
 
-    func show(_ message: String, undo: @escaping () -> Void, expire: (() -> Void)? = nil) {
+    func show(_ message: String, icon: String = "trash", undo: @escaping () -> Void, expire: (() -> Void)? = nil) {
         pending?.expire?()
-        let next = Pending(message: message, undo: undo, expire: expire)
+        let next = Pending(message: message, icon: icon, undo: undo, expire: expire)
         withMotion(.snappy) { pending = next }
         UIAccessibility.post(notification: .announcement, argument: "\(message). Undo available.")
         dismissTask?.cancel()
@@ -134,7 +142,7 @@ private struct UndoBanner: View {
     var body: some View {
         if let pending = undoCenter.pending {
             HStack(spacing: 12) {
-                Image(systemName: "trash").foregroundStyle(.secondary)
+                Image(systemName: pending.icon).foregroundStyle(.secondary)
                 Text(pending.message).font(.subheadline).lineLimit(1)
                 Spacer(minLength: 8)
                 Button("Undo") { undoCenter.performUndo() }

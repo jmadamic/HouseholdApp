@@ -98,6 +98,14 @@ service cloud.firestore {
       return base(d) && arr(d, 'photoIds', 10) && txt(d, 'itemId', 200) && txt(d, 'title', 500) &&
              txt(d, 'doneBy', 200) && txt(d, 'notes', 20000) && txt(d, 'choreId', 200);
     }
+    function validHousePlant(d) {
+      return base(d) && txt(d, 'name', 500) && txt(d, 'room', 200) && txt(d, 'light', 50) &&
+             txt(d, 'pot', 200) && txt(d, 'notes', 20000) && arr(d, 'photos', 100);
+    }
+    function validPlantCare(d) {
+      return base(d) && txt(d, 'plantId', 200) && txt(d, 'kind', 50) && txt(d, 'title', 500) &&
+             txt(d, 'unit', 20) && arr(d, 'doneDates', 200);
+    }
     function validHousehold(d) {
       return d.keys().size() <= 20 && txt(d, 'name', 100) && arr(d, 'memberIds', 20) &&
              arr(d, 'memberNames', 20) && obj(d, 'accounts', 25) && obj(d, 'joinCodes', 200) &&
@@ -224,6 +232,14 @@ service cloud.firestore {
       match /upkeepItems/{itemId} {
         allow read, delete: if isMember(householdId);
         allow create, update: if isMember(householdId) && validUpkeepItem(request.resource.data);
+      }
+      match /housePlants/{plantId} {
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && validHousePlant(request.resource.data);
+      }
+      match /plantCare/{careId} {
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && validPlantCare(request.resource.data);
       }
       match /serviceRecords/{recordId} {
         allow read, delete: if isMember(householdId);

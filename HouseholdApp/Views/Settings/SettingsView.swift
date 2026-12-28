@@ -778,6 +778,7 @@ private struct DataSettingsPage: View {
     @EnvironmentObject private var tripStore:      TripStore
     @EnvironmentObject private var packingStore:   PackingStore
     @EnvironmentObject private var gardenStore:    GardenStore
+    @EnvironmentObject private var housePlantStore: HousePlantStore
     @EnvironmentObject private var wishStore:      WishStore
     @EnvironmentObject private var upkeepStore:    UpkeepStore
 
@@ -791,6 +792,7 @@ private struct DataSettingsPage: View {
                 LabeledContent("Meals",       value: "\(mealStore.meals.count)")
                 LabeledContent("Trips",       value: "\(tripStore.trips.count)")
                 LabeledContent("Garden",      value: "\(gardenStore.plants.count)")
+                LabeledContent("Indoor plants", value: "\(housePlantStore.plants.count)")
                 LabeledContent("Wants",       value: "\(wishStore.wishes.count)")
                 LabeledContent("Upkeep",      value: "\(upkeepStore.items.count)")
                 LabeledContent("Service records", value: "\(upkeepStore.records.count)")
@@ -816,7 +818,7 @@ private struct DataSettingsPage: View {
             Button("Delete Everything", role: .destructive, action: deleteAll)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This permanently deletes every chore, shopping item, meal, saved meal, trip, packing list, garden plant, Want, and Upkeep item with its service history, for everyone in the household. It can't be undone.")
+            Text("This permanently deletes every chore, shopping item, meal, saved meal, trip, packing list, garden plant, indoor plant, Want, and Upkeep item with its service history, for everyone in the household. It can't be undone.")
         }
     }
 
@@ -830,7 +832,11 @@ private struct DataSettingsPage: View {
         savedMealStore.savedMeals.forEach { savedMealStore.delete($0, householdId: hid) }
         tripStore.trips.forEach     { tripStore.delete($0,     householdId: hid) }
         packingStore.items.forEach  { packingStore.delete($0,  householdId: hid) }
-        gardenStore.plants.forEach  { gardenStore.delete($0,   householdId: hid) }
+        gardenStore.plants.forEach  {
+            housePlantStore.deleteCare(for: $0.id, householdId: hid)
+            gardenStore.delete($0, householdId: hid)
+        }
+        housePlantStore.plants.forEach { housePlantStore.delete($0, householdId: hid) }
         wishStore.wishes.forEach    { wishStore.delete($0,     householdId: hid) }
     }
 }

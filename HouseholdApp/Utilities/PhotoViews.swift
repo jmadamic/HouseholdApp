@@ -252,6 +252,7 @@ struct PhotoThumbnail: View {
 
     let id: String
     let householdId: String
+    var size: CGFloat = Self.side
     var onMissing: () -> Void = {}
 
     @State private var image: UIImage?
@@ -268,7 +269,7 @@ struct PhotoThumbnail: View {
                 ProgressView()
             }
         }
-        .frame(width: Self.side, height: Self.side)
+        .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .task(id: id) {
             switch await PhotoStore.image(id: id, householdId: householdId) {
@@ -325,7 +326,7 @@ struct PhotoViewer: View {
     }
 }
 
-private struct FullPhoto: View {
+struct FullPhoto: View {
     let id: String
     let householdId: String
     @State private var image: UIImage?
