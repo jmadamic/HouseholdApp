@@ -188,6 +188,9 @@ LIMITS = {
     "upkeepItems":  {"txt": {"name": 500, "kind": 50, "make": 200, "model": 200, "year": 50, "serial": 200,
                              "store": 200, "warrantyNotes": 20000, "notes": 20000, "distanceUnit": 20},
                      "arr": {"photoIds": 10, "odometer": 400}},
+    "housePlants":  {"txt": {"name": 500, "room": 200, "light": 50, "pot": 200, "notes": 20000},
+                     "arr": {"photos": 100}},
+    "plantCare":    {"txt": {"plantId": 200, "kind": 50, "title": 500, "unit": 20}, "arr": {"doneDates": 200}},
     "serviceRecords": {"txt": {"itemId": 200, "title": 500, "doneBy": 200, "notes": 20000, "choreId": 200},
                        "arr": {"photoIds": 10}},
 }
@@ -618,12 +621,30 @@ try:
     expect("member adds a service record with 11 photos", commit(joiner_token, [
         record({"photoIds": {"arrayValue": {"values": [s(f"p{i}") for i in range(11)]}}})]), 403)
 
+    # ── Indoor plants and plant care ───────────────────────────────────────
+    def house_plant(fields=None):
+        return {"update": {"name": item("housePlants", "fern"), "fields": {"name": s("Rules test fern"), **(fields or {})}}}
+
+    def plant_care(fields=None):
+        return {"update": {"name": item("plantCare", "water"),
+                           "fields": {"plantId": s("fern"), "kind": s("water"), "unit": s("days"), **(fields or {})}}}
+    expect("member adds an indoor plant", commit(joiner_token, [house_plant()]), 200)
+    expect("member adds plant care", commit(joiner_token, [plant_care()]), 200)
+    expect("member adds an indoor plant with 101 photos", commit(joiner_token, [
+        house_plant({"photos": {"arrayValue": {"values": [s("p")] * 101}}})]), 403)
+    expect("member adds plant care with 201 done dates", commit(joiner_token, [
+        plant_care({"doneDates": {"arrayValue": {"values": [{"timestampValue": "2026-01-01T00:00:00Z"}] * 201}}})]), 403)
+
     # ── Leave, change the code, and the old code must stop working ─────────
     expect("owner deletes a household others are in", commit(owner_token, [{"delete": household}]), 403)
     # As the app does it: the uid, their email and their join code together.
     expect("member leaves", commit(joiner_token, [update(
         {}, [f"accounts.`{joiner}`", f"joinCodes.`{joiner}`"], remove_member(joiner))]), 200)
     expect("ex-member changes a service record", commit(joiner_token, [record()]), 403)
+    expect("ex-member changes an indoor plant", commit(joiner_token, [house_plant()]), 403)
+    expect("ex-member deletes plant care", commit(joiner_token, [{"delete": item("plantCare", "water")}]), 403)
+    expect("owner deletes the indoor plant and care", commit(owner_token, [
+        {"delete": item("housePlants", "fern")}, {"delete": item("plantCare", "water")}]), 200)
     expect("ex-member deletes an upkeep item", commit(joiner_token, [{"delete": item("upkeepItems", "upkeep")}]), 403)
     expect("owner deletes the upkeep item and record", commit(owner_token, [
         {"delete": item("upkeepItems", "upkeep")}, {"delete": item("serviceRecords", "record")}]), 200)

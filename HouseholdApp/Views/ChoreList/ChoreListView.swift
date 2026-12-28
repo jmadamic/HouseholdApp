@@ -5,6 +5,8 @@ struct ChoreListView: View {
 
     @EnvironmentObject private var appSettings:   AppSettings
     @EnvironmentObject private var choreStore:    ChoreStore
+    @EnvironmentObject private var gardenStore:   GardenStore
+    @EnvironmentObject private var plantStore:    HousePlantStore
     @EnvironmentObject private var categoryStore: CategoryStore
     @EnvironmentObject private var householdCtrl: HouseholdController
     @EnvironmentObject private var undoCenter:    UndoCenter
@@ -34,6 +36,16 @@ struct ChoreListView: View {
         return order.filter { present.contains($0) }
     }
 
+    /// Plant care set to "Also show in Chores", from a week before it's due.
+    /// It's for everyone, so the person filter doesn't hide it.
+    private var plantCare: [PlantCareEntry] {
+        PlantCareEntry.all(plantStore.care, indoor: plantStore.plants, garden: gardenStore.plants)
+            .filter { $0.care.showInChores == true && PlantCareSchedule.daysLeft($0.care.nextDue) <= 7 }
+    }
+
+    /// Overdue and today's chores come before plant care, the rest after.
+    private static let urgent: [ChoreSection] = [.overdue, .today]
+
     private func chores(in section: ChoreSection) -> [ChoreDoc] {
         filteredChores.filter { $0.section == section }
     }
@@ -43,27 +55,26 @@ struct ChoreListView: View {
             VStack(spacing: 0) {
                 // Overlaid, not swapped in: see "Lists stay mounted when empty" in CLAUDE.md.
                 List {
-                    ForEach(sections, id: \.self) { section in
+                    choreSections(sections.filter { Self.urgent.contains($0) })
+                    if !plantCare.isEmpty {
                         Section {
-                            ForEach(chores(in: section)) { chore in
-                                ChoreRowView(chore: chore)
-                                    .rowTap { choreToEdit = chore }
-                                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                        Button(role: .destructive) {
-                                            delete(chore)
-                                        } label: { Label("Delete", systemImage: "trash") }
-                                    }
-                                    .swipeActions(edge: .leading) {
-                                        completeSwipeAction(for: chore)
-                                    }
+                            ForEach(plantCare) { entry in
+                                PlantCareRow(care: entry.care, plantName: entry.plantName) { router.openPlant(entry.care.plantId) }
                             }
-                        } header: { sectionHeader(section) }
+                        } header: {
+                            HStack {
+                                Text("Plant Care").font(.subheadline.weight(.semibold)).foregroundStyle(Color.secondary)
+                                Spacer()
+                                Text("\(plantCare.count)").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
                     }
+                    choreSections(sections.filter { !Self.urgent.contains($0) })
                 }
                 .listStyle(.insetGrouped)
                 .listSectionSpacing(.compact)
                 .overlay {
-                    if filteredChores.isEmpty {
+                    if filteredChores.isEmpty && plantCare.isEmpty {
                         if !choreStore.chores.contains(where: { $0.hiddenFromChores != true }) {
                             ContentUnavailableView("No Chores", systemImage: "checkmark.seal.fill",
                                                   description: Text("Tap + to add a chore, or the mic to say it. Repeating chores come back on their own once they're done."))
@@ -98,6 +109,25 @@ struct ChoreListView: View {
             .sheet(isPresented: $showingVoice)      { VoiceCaptureView(defaultKind: .chore) }
             .paywall(isPresented: $showingVoicePaywall, feature: .voice)
             .sheet(item: $choreToEdit)              { ChoreFormView(chore: $0) }
+        }
+    }
+
+    private func choreSections(_ sections: [ChoreSection]) -> some View {
+        ForEach(sections, id: \.self) { section in
+            Section {
+                ForEach(chores(in: section)) { chore in
+                    ChoreRowView(chore: chore)
+                        .rowTap { choreToEdit = chore }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button(role: .destructive) {
+                                delete(chore)
+                            } label: { Label("Delete", systemImage: "trash") }
+                        }
+                        .swipeActions(edge: .leading) {
+                            completeSwipeAction(for: chore)
+                        }
+                }
+            } header: { sectionHeader(section) }
         }
     }
 

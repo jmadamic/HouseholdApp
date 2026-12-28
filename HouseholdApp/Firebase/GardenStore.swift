@@ -125,6 +125,10 @@ final class GardenStore: ObservableObject {
         }
         for plant in stale {
             delete(plant, householdId: householdId)
+            // Its care jobs live in their own collection (PlantCareDoc).
+            db.collection("households").document(householdId).collection("plantCare")
+                .whereField("plantId", isEqualTo: plant.id)
+                .getDocuments { snapshot, _ in snapshot?.documents.forEach { $0.reference.delete() } }
         }
     }
 }

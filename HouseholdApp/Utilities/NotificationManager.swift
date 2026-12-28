@@ -1,7 +1,7 @@
 // NotificationManager.swift
 // Local reminders for everything in the app with a date: chore due dates,
-// shopping need-by dates, garden harvests, trip starts, planned meals, and
-// upkeep (its tasks, warranties, return deadlines, odometer readings).
+// shopping need-by dates, garden harvests, plant care, trip starts, planned
+// meals, and upkeep (its tasks, warranties, return deadlines, odometer readings).
 //
 // Each store hands over its latest snapshot (update(chores:) etc.), and the
 // whole set of reminders is rebuilt in one pass, shortly after the last
@@ -57,6 +57,8 @@ final class NotificationManager {
     private var chores:   [ChoreDoc] = []
     private var shopping: [ShoppingItemDoc] = []
     private var plants:   [GardenPlantDoc] = []
+    private var housePlants: [HousePlantDoc] = []
+    private var plantCare:   [PlantCareDoc] = []
     private var trips:    [TripDoc] = []
     private var packing:  [PackingItemDoc] = []
     private var meals:    [MealDoc] = []
@@ -83,6 +85,8 @@ final class NotificationManager {
     func update(chores: [ChoreDoc])          { self.chores = chores;   setNeedsRebuild() }
     func update(shopping: [ShoppingItemDoc]) { self.shopping = shopping; setNeedsRebuild() }
     func update(plants: [GardenPlantDoc])    { self.plants = plants;   setNeedsRebuild() }
+    func update(housePlants: [HousePlantDoc]) { self.housePlants = housePlants; setNeedsRebuild() }
+    func update(plantCare: [PlantCareDoc])    { self.plantCare = plantCare;     setNeedsRebuild() }
     func update(trips: [TripDoc])            { self.trips = trips;     setNeedsRebuild() }
     func update(packing: [PackingItemDoc])   { self.packing = packing; setNeedsRebuild() }
     func update(meals: [MealDoc])            { self.meals = meals;     setNeedsRebuild() }
@@ -158,6 +162,7 @@ final class NotificationManager {
                 }
             }
         }
+        if prefs.isOn(.plantCare) { entries += plantCareEntries(prefs) }
         if prefs.isOn(.trips) {
             for trip in trips where !trip.archived {
                 let items = packing.filter { $0.tripId == trip.id }
@@ -233,6 +238,40 @@ final class NotificationManager {
            chores.contains(where: { $0.upkeepItemId == item.id && $0.dueDistance != nil && !$0.isCompleted }) {
             add("odometer", last.date, -UpkeepSchedule.readingMaxAgeDays,
                 "What's on the odometer? A new reading keeps its reminders right.")
+        }
+        return out
+    }
+
+    /// One reminder a day for everything plants need, so ten plants don't send
+    /// ten notifications. Anything overdue joins the next one.
+    private func plantCareEntries(_ prefs: NotifPrefs) -> [Entry] {
+        let cal = Calendar.current
+        let now = Date()
+        let today = cal.startOfDay(for: now)
+        var jobs = PlantCareEntry.all(plantCare, indoor: housePlants, garden: plants)
+            .map { (due: $0.care.nextDue, job: $0.care.labelBeforePlant, plant: $0.plantName) }
+        jobs += housePlants.compactMap { plant in
+            plant.nextPhotoDue.map { (due: $0, job: "New photo of", plant: plant.name) }
+        }
+        var out: [Entry] = []
+        func add(_ byDay: [Date: [(due: Date, job: String, plant: String)]], daysBefore: Int, key: String) {
+            for (day, jobs) in byDay {
+                guard let fire = fireDate(day, daysBefore: daysBefore, timed: false, prefs) else { continue }
+                let ordered = jobs.sorted { ($0.due, $0.plant) < ($1.due, $1.plant) }
+                out.append(Entry(id: "\(idPrefix)plantCare-\(Int(day.timeIntervalSince1970))-\(key)", date: fire,
+                                 title: daysBefore == 0 ? "Plant care today" : "Plant care \(Self.when(daysBefore))",
+                                 body: PlantCareSchedule.summary(ordered.map { ($0.job, $0.plant) }), category: .plantCare))
+            }
+        }
+        if prefs.dayOf(.plantCare) {
+            // Today's reminder time may have passed: then it's tomorrow's.
+            let todayFire = fireDate(today, daysBefore: 0, timed: false, prefs) ?? now
+            let next = todayFire > now ? today : cal.date(byAdding: .day, value: 1, to: today) ?? today
+            add(Dictionary(grouping: jobs) { max(cal.startOfDay(for: $0.due), next) }, daysBefore: 0, key: "0")
+        }
+        let ahead = prefs.ahead(.plantCare)
+        if ahead > 0 {
+            add(Dictionary(grouping: jobs) { cal.startOfDay(for: $0.due) }, daysBefore: ahead, key: "ahead")
         }
         return out
     }

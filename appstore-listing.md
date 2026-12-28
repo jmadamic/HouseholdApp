@@ -89,6 +89,14 @@ PRIVATE BY DESIGN
 Built to be accessible, with VoiceOver labels, high-contrast colours, Dynamic Type and Reduce Motion support.
 ```
 
+## For the next version (not submitted)
+
+Built after 2.5; add these when the next version goes in.
+
+- Description, under AND MORE: `• Indoor plants: watering and care reminders, and a photo timeline of each plant`
+- What's New: `• Indoor plants: a new side of the Garden tab with reminders you set for watering, feeding, repotting and more, plus monthly photos to see how each plant has grown`
+- `docs/support.html`: a short "How do I set up plant reminders?" answer, once it's live.
+
 ## What's New (2.5, live)
 
 ```

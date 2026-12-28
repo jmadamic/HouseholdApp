@@ -79,7 +79,7 @@ STALE_EMPTY_DAYS = 90    # only guests, nothing but default categories -> delete
 STALE_REVIEW_DAYS = 180  # has a signed-in member, none active this long -> review only
 SUBCOLLECTIONS = ["chores", "categories", "completions", "shoppingItems", "meals", "savedMeals",
                   "trips", "packingItems", "gardenPlants", "wishes", "upkeepItems",
-                  "serviceRecords", "photos"]
+                  "serviceRecords", "housePlants", "plantCare", "photos"]
 CONTENT = [c for c in SUBCOLLECTIONS if c not in ("categories", "completions")]
 
 
