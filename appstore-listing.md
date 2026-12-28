@@ -89,7 +89,7 @@ PRIVATE BY DESIGN
 Built to be accessible, with VoiceOver labels, high-contrast colours, Dynamic Type and Reduce Motion support.
 ```
 
-## For the next version (not submitted)
+## For 2.6 (on TestFlight, not submitted)
 
 Built after 2.5; add these when the next version goes in.
 
