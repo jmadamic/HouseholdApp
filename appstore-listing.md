@@ -4,10 +4,11 @@ Draft for App Store Connect. Character limits are Apple's; counts are in bracket
 Nothing here claims users, reviews or press the app doesn't have.
 Screenshots: `appstore-screenshots/` (iphone-6.3 and ipad-13 are the uploaded sets).
 
-**App Store Connect state (Dec 17 2026):** version record 2.4 (renamed from 1.0 to match the build), Free,
+**App Store Connect state (Dec 28 2026):** 2.5 (7) is live (submitted Dec 26, released Dec 27), Free,
 147 countries: the EU is left out until the trader status is declared, and China mainland until its
 security assessment and AI-content (AIGC) filings are done. Not offered on Mac or Vision Pro (no App Attest there,
-and Firestore App Check is enforced). App Privacy published. Build 2.4 (4) uploaded.
+and Firestore App Check is enforced). App Privacy published.
+The screenshots are still the 2.4 set, so they don't show the Upkeep tab.
 
 ---
 
@@ -39,7 +40,7 @@ chores,chore chart,shopping list,grocery,meal planner,family,roommates,to do,gar
 
 ## Description  (max 4,000)
 
-The Upkeep line is for version 2.5. Leave it out of the 2.4 listing, which doesn't have that tab.
+This is the live 2.5 text.
 
 ```
 Run the house together.
@@ -86,6 +87,17 @@ PRIVATE BY DESIGN
 • Delete your account and data from inside the app at any time
 
 Built to be accessible, with VoiceOver labels, high-contrast colours, Dynamic Type and Reduce Motion support.
+```
+
+## What's New (2.5, live)
+
+```
+New: Upkeep. Keep the service history for your cars and appliances in one place, with receipts, warranty reminders and a PDF you can hand to a buyer.
+
+Also in this update:
+• Meal ingredients checked off the shopping list are now marked as bought in the meal
+• The household owner can remove another account from the household
+• Security, accessibility and reliability improvements
 ```
 
 ## URLs
