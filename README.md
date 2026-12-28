@@ -63,7 +63,7 @@ HouseholdApp/
 ├── project.yml                         ← xcodegen config — re-run to regenerate .xcodeproj
 ├── firestore.rules                     ← Firestore security rules (deploy with firebase CLI)
 ├── firebase.json / .firebaserc         ← Firebase CLI config (project: jordan-code)
-├── scripts/refresh-sideload.sh         ← Rebuild + reinstall any phone whose install is 90+ days old
+├── scripts/refresh-sideload.sh         ← Rebuild + reinstall any phone whose install is 90+ days old (schedule off since Dec 28 2026)
 ├── scripts/com.householdapp.refresh-sideload.plist  ← launchd schedule
 ├── scripts/install-refresh-agent.sh  ← Installs/reloads that schedule correctly and verifies it
 ├── scripts/test-firestore-rules.py   ← Checks the deployed security rules with throwaway accounts and its own household
@@ -180,7 +180,9 @@ The app signs in anonymously, auto-creates a household, and is immediately usabl
 3. Select the device and press **Cmd+R**.
 4. On the phone, trust the developer under **Settings → General → VPN & Device Management**.
 
-With the paid team an install lasts **a year**. `scripts/refresh-sideload.sh` still rebuilds and reinstalls on all household phones: launchd runs it **every 30 minutes, every day, 7 AM–11 PM**, and it refreshes a phone only once that phone's last install is **90+ days old**, so nearly every run is a one-line no-op. The phones are listed in `~/Library/Application Support/HouseholdApp/phones.conf` (`name:ECID:UDID` per line), not in the script, because this repo is public. Phones must be unlocked and reachable. (It was built for the free team's 7-day installs, refreshing every 3 days.) Both phones moved to the paid team on Dec 7 2026 by installing over the old app: no delete, settings kept, still signed in.
+**The automatic refresh is off since Dec 28 2026.** Both household phones run the App Store version and update from there. Don't sideload over it without checking App Check first: a sideloaded Debug build needs a registered debug token, or the phone stops syncing. To turn the refresh back on, run `launchctl enable gui/$(id -u)/com.householdapp.refresh-sideload`, then `scripts/install-refresh-agent.sh`.
+
+How it works when it's on: with the paid team an install lasts **a year**. `scripts/refresh-sideload.sh` rebuilds and reinstalls on all household phones: launchd runs it **every 30 minutes, every day, 7 AM–11 PM**, and it refreshes a phone only once that phone's last install is **90+ days old**, so nearly every run is a one-line no-op. The phones are listed in `~/Library/Application Support/HouseholdApp/phones.conf` (`name:ECID:UDID` per line), not in the script, because this repo is public. Phones must be unlocked and reachable. (It was built for the free team's 7-day installs, refreshing every 3 days.) Both phones moved to the paid team on Dec 7 2026 by installing over the old app: no delete, settings kept, still signed in.
 
 Checking daily instead of on fixed weekdays means a day with the Mac closed or a phone away is just caught up at the next opportunity. With a 7-day profile and a 3-day refresh point, it takes 4+ days without a single chance for the app to expire. Per-device success stamps in `~/Library/Application Support/HouseholdApp/` track install age; when nothing is due, a run logs one line and exits without touching provisioning profiles. The schedule lives in `scripts/com.householdapp.refresh-sideload.plist`. After editing it, run:
 
