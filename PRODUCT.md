@@ -22,6 +22,7 @@ Everything household-shaped in one app, with the pieces linked rather than siloe
 - Each item can be assigned to a person or to Everyone; a person filter in the toolbar narrows a list to one member (plus Everyone's).
 - Voice entry ("add task due tomorrow to clean bathroom") prefills a form for confirmation.
 - Meal plans can be drafted in Excel or Google Sheets from a bundled template and imported.
+- One small banner ad above the bottom bar (from 2.7). A planned Premium plan would remove ads and tracking.
 - Local reminders only (no push between devices): chores, shopping need-by dates, garden harvests, plant care, trips, meals and upkeep (including warranties), each customizable per phone.
 
 ## Capabilities and Constraints

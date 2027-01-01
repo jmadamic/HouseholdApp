@@ -4,7 +4,12 @@
   Privacy manifest. Keep it in step with docs/privacy.html and the App Privacy
   answers in App Store Connect. Firebase and GoogleSignIn ship their own
   manifests for what the SDKs themselves do.
-  Collected: email (Apple/Google sign-in), names, Firebase user ID, photos,
+  GoogleMobileAds does too: device ID (used for tracking), coarse location, ad
+  data, product interaction, crash, performance and other diagnostics. Apple
+  merges the manifests, so those types aren't repeated here, and NSPrivacyTracking
+  stays false because the app's own code doesn't track (true would also need
+  tracking domains listed). App Store Connect must still answer Yes to tracking.
+  Collected by the app itself: email (Apple/Google sign-in), names, Firebase user ID, photos,
   the household's own content, and which Premium plan the household has
   (plan + expiry, so every member gets it). All linked to the account, used only to run the
   app, never for tracking. Speech is transcribed on the device where it can be

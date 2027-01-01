@@ -97,6 +97,28 @@ Built after 2.5; add these when the next version goes in.
 - What's New: `• Indoor plants: a new side of the Garden tab with reminders you set for watering, feeding, repotting and more, plus monthly photos to see how each plant has grown`
 - `docs/support.html`: a short "How do I set up plant reminders?" answer, once it's live.
 
+## For 2.7 (banner ads, not uploaded)
+
+The text above is what's live (2.5), so it still says "no ads". **Change all of this when 2.7 is submitted, not before** (App Privacy changes show on the live listing as soon as they're published):
+
+- Promotional text, last sentence: `Free, no ads, no tracking.` → `Free to use.`
+- Description, under PRIVATE BY DESIGN: `• Free, with no ads and no tracking` → `• Free, with one small banner ad. Your lists are never shared with advertisers`
+- What's New: `• MapleHome now shows a small banner ad above the bottom bar, which helps keep it free. You choose whether it can use tracking, and your household's lists are never shared with advertisers`
+- App Privacy, add to the table below, and answer **Yes** to tracking:
+
+| Apple category | Linked | Tracking | Purposes |
+|---|---|---|---|
+| Identifiers → Device ID | Yes | **Yes** | Third-Party Advertising, Developer's Advertising, Analytics |
+| Location → Coarse Location | Yes | No | same |
+| Usage Data → Product Interaction | Yes | No | same |
+| Usage Data → Advertising Data | Yes | No | same |
+| Diagnostics → Crash Data | No | No | Analytics |
+| Diagnostics → Performance Data, Other Diagnostic Data | No | No | Third-Party Advertising, Developer's Advertising, Analytics |
+
+  (From the privacy manifest inside GoogleMobileAds 13.13.0; check it again after updating the SDK.)
+- Age rating: answer **Yes** to advertising. Ads are limited to Google's General rating.
+- App Review notes, replace `• No in-app purchases, ads or tracking.` with: `• No in-app purchases. One Google AdMob banner above the bottom bar. The App Tracking Transparency prompt appears on the main screen after first-launch setup, right after the notification prompt; ads show whether or not tracking is allowed.`
+
 ## What's New (2.5, live)
 
 ```

@@ -20,6 +20,10 @@ packages:
   GoogleSignIn:
     url: https://github.com/google/GoogleSignIn-iOS
     from: "7.1.0"
+  # Banner ads (Views/Ads). Brings in UserMessagingPlatform for consent forms.
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads
+    from: "13.0.0"
 
 # ── Targets ────────────────────────────────────────────────────────────────────
 targets:
@@ -57,6 +61,8 @@ targets:
       - package: GoogleSignIn
       - package: GoogleSignIn
         product: GoogleSignInSwift
+      - package: GoogleMobileAds
+        product: GoogleMobileAds
 
     # ── Build settings ─────────────────────────────────────────────────────────
     settings:
@@ -83,8 +89,8 @@ targets:
         # Set here, not with xcodegen's `entitlements:` key: that key overrode
         # this setting and rewrote the file on every generate.
         CODE_SIGN_ENTITLEMENTS: HouseholdApp/$(APP_ENTITLEMENTS)
-        MARKETING_VERSION: "2.6"
-        CURRENT_PROJECT_VERSION: "8"
+        MARKETING_VERSION: "2.7"
+        CURRENT_PROJECT_VERSION: "9"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: "9J27AKG53J"
         CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION: YES
@@ -93,9 +99,19 @@ targets:
           DEBUG_INFORMATION_FORMAT: dwarf
           SWIFT_OPTIMIZATION_LEVEL: "-Onone"
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+          # Google's public sample IDs: always test ads. Never use the real
+          # IDs in Debug; clicks on our own live ads can get AdMob suspended.
+          ADMOB_APP_ID: "ca-app-pub-3940256099942544~1458002511"
+          ADMOB_BANNER_UNIT_ID: "ca-app-pub-3940256099942544/2435281174"
         Release:
           DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
           SWIFT_OPTIMIZATION_LEVEL: "-O"
+          # MapleHome's own IDs from AdMob (app IDs have "~", ad units "/").
+          # Both are public, not secrets. Empty banner ID = no ads in Release;
+          # the app ID must stay valid, or the ads SDK crashes the app, so the
+          # sample one stands in until ours is set.
+          ADMOB_APP_ID: "ca-app-pub-3940256099942544~1458002511"
+          ADMOB_BANNER_UNIT_ID: ""
 
   # Unit tests, hosted in the app. StoreKitTests loads StoreKit/MapleHome.storekit
   # with SKTestSession, so purchases run locally with no App Store.

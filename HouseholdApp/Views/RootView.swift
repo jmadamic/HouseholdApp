@@ -223,6 +223,8 @@ struct RootView: View {
             // .tint would also recolor destructive swipe actions from red.
             .undoBanner()
 
+            AdBanner(isCollapsed: keyboardVisible)
+
             // A system tab bar stays behind the keyboard; this one would ride on top of it.
             if !keyboardVisible {
                 ScrollableTabBar(selected: selected)
