@@ -107,11 +107,10 @@ targets:
           DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
           SWIFT_OPTIMIZATION_LEVEL: "-O"
           # MapleHome's own IDs from AdMob (app IDs have "~", ad units "/").
-          # Both are public, not secrets. Empty banner ID = no ads in Release;
-          # the app ID must stay valid, or the ads SDK crashes the app, so the
-          # sample one stands in until ours is set.
-          ADMOB_APP_ID: "ca-app-pub-3940256099942544~1458002511"
-          ADMOB_BANNER_UNIT_ID: ""
+          # Both are public, not secrets. To turn ads off, empty the banner ID
+          # but keep the app ID: the ads SDK crashes the app without a valid one.
+          ADMOB_APP_ID: "ca-app-pub-9315560040166119~9576971955"
+          ADMOB_BANNER_UNIT_ID: "ca-app-pub-9315560040166119/7478110580"
 
   # Unit tests, hosted in the app. StoreKitTests loads StoreKit/MapleHome.storekit
   # with SKTestSession, so purchases run locally with no App Store.
