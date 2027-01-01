@@ -581,6 +581,7 @@ private struct SharingSettingsPage: View {
 private struct AccountSettingsPage: View {
     @EnvironmentObject private var auth:          AuthController
     @EnvironmentObject private var householdCtrl: HouseholdController
+    @EnvironmentObject private var ads:           AdsController
     @Environment(\.colorScheme) private var colorScheme
 
     @State private var showingSignOutAlert = false
@@ -627,6 +628,13 @@ private struct AccountSettingsPage: View {
             Section {
                 Link(destination: SettingsView.privacyPolicyURL) {
                     Label("Privacy Policy", systemImage: "hand.raised")
+                }
+                if ads.needsPrivacyOptions {
+                    Button {
+                        Task { await ads.showPrivacyOptions() }
+                    } label: {
+                        Label("Ad Privacy Choices", systemImage: "slider.horizontal.3")
+                    }
                 }
             } header: {
                 Text("Privacy")

@@ -24,6 +24,7 @@ struct HouseholdAppApp: App {
     @StateObject private var undoCenter        = UndoCenter()
     @StateObject private var syncMonitor       = SyncMonitor()
     @StateObject private var subscriptions     = SubscriptionStore()
+    @StateObject private var ads               = AdsController()
 
     /// First-launch setup (WelcomeView) still to show on this install.
     @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
@@ -98,6 +99,7 @@ struct HouseholdAppApp: App {
                 .environmentObject(undoCenter)
                 .environmentObject(syncMonitor)
                 .environmentObject(subscriptions)
+                .environmentObject(ads)
                 .alert("Join This Household?", isPresented: joinAlertBinding) {
                     Button("Join") {
                         if let code = pendingInviteCode {
@@ -113,7 +115,9 @@ struct HouseholdAppApp: App {
                 // Not until first-launch setup is done, so the system prompt
                 // doesn't land on top of the welcome screen.
                 .task(id: hasSeenWelcome) {
-                    if hasSeenWelcome { await NotificationManager.shared.requestPermissionIfNeeded() }
+                    guard hasSeenWelcome else { return }
+                    await NotificationManager.shared.requestPermissionIfNeeded()
+                    await ads.start()   // after it, so the prompts come one at a time
                 }
                 .onChange(of: householdCtrl.household?.id) { _, newId in
                     if let hid = newId { startStores(householdId: hid) }

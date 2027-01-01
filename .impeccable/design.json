@@ -355,6 +355,14 @@
       "css": ".ds-photos{display:flex;gap:8px;padding:4px 0}.ds-photo{width:72px;height:72px;border-radius:8px;border:0;background:linear-gradient(135deg,#7FB77E,#3E7D4F);cursor:pointer}.ds-photo-add{width:72px;height:72px;border-radius:8px;border:0;background:rgba(46,122,76,.12);color:#2E7A4C;font:400 22px -apple-system, system-ui, sans-serif;cursor:pointer}.ds-photo:focus-visible,.ds-photo-add:focus-visible{outline:2px solid #2E7A4C;outline-offset:2px}"
     },
     {
+      "name": "Ad Banner",
+      "kind": "custom",
+      "refersTo": "ad-banner",
+      "description": "One full-width ad (50 to 90 pt tall) above the bottom bar, on the bar material with a divider and 6 pt of space around it. Takes no space until an ad loads; collapses while the keyboard is up. The only ad placement.",
+      "html": "<div class=\"ds-ad\" role=\"group\" aria-label=\"Advertisement\"><span>Ad</span></div>",
+      "css": ".ds-ad{display:grid;place-items:center;padding:6px 0;background:rgba(249,249,249,.94);border-top:1px solid rgba(60,60,67,.29)}.ds-ad span{display:grid;place-items:center;width:100%;height:60px;background:#E5E5EA;font:400 13px -apple-system,system-ui;color:#3C3C43}"
+    },
+    {
       "name": "Sync Banner",
       "kind": "custom",
       "refersTo": "sync-banner",

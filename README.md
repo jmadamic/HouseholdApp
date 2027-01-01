@@ -36,6 +36,7 @@ Data lives in **Cloud Firestore** and syncs in real time between everyone in the
 | **First-launch setup** | A new install opens a short welcome: what the app does, then Start a new household (your name, everyone else's, then the invite) or Join someone's (code, then "which one is you"), then which tabs to show and a few tips. Nothing is written to Firebase until setup creates the household (after the names on Start) or joins one, so an install that's opened and abandoned costs the free plan nothing; joining never creates a household of its own. Phones that already had a household skip it. The notification permission prompt waits until setup is done |
 | **Invite links** | Settings → Household Sharing → Send Invite Link (and the setup's invite step) shares `https://jmadamic.github.io/HouseholdApp/join.html#CODE`. That page shows the code and an Open in MapleHome button (`householdapp://join/CODE`), which asks before switching households. The code travels in the `#` part, which browsers never send to a server |
 | **Sync status** | A strip under the status bar says when you're offline, or when changes have waited over 20 s to sync (e.g. the server refusing writes). Edits are always kept on the phone and sent later |
+| **Banner ad** (from 2.7) | One full-width Google AdMob banner (50–90 pt tall) between the lists and the bottom bar. It takes no space until an ad loads and hides while the keyboard is up. The app asks for consent where the law requires it, then shows Apple's tracking prompt once; ads are limited to the General rating. Planned: Premium removes ads and tracking (not built) |
 | **Undo deletes** | Deleting a chore, item, meal, plant, packing item, or wish happens straight away with a "Deleted · Undo" banner for 5 seconds (30 with VoiceOver or Switch Control) — no confirmation pop-ups. Trips (which take their packing list with them) and bulk clears still ask first |
 | **Filter by person** | Chores, Shopping and Meals have a filter button in the top bar ("All" or a member's name). Pick a person to see their items plus Everyone's; the button shows who you're filtered to |
 | **Who's on it, at a glance** | Every row shows the assigned person's initial in their colour ("J", "S", or "Jo"/"Je" if two names share a letter), or a two-person icon for Everyone — readable without telling colours apart |
@@ -113,6 +114,7 @@ HouseholdApp/
     │   ├── XLSXReader.swift            ← Dependency-free .xlsx reader (zip + Compression + XMLParser)
     │   ├── MealPlanImporter.swift      ← Spreadsheet rows → meals/shopping/trips/packing plan with row-level issues
     │   ├── ServiceHistoryExport.swift  ← Service history as PDF or CSV
+    │   ├── AdsController.swift         ← AdMob: consent, tracking prompt, SDK start, the on/off switch for ads
     │   ├── SpeechCapture.swift         ← On-device speech-to-text (SFSpeechRecognizer)
     │   ├── VoiceIntentParser.swift     ← Turns a transcript into a draft chore / shopping item
     │   ├── Color+Hex.swift             ← Color ↔ "#RRGGBB" hex string conversion
@@ -123,6 +125,7 @@ HouseholdApp/
     │
     └── Views/
         ├── RootView.swift              ← Scrolling bottom bar: Chores | Shopping | Meals | Garden | Trips | Wants | Upkeep | Settings (order configurable) (+ TabRouter for cross-tab links)
+        ├── Ads/AdBanner.swift          ← The banner above the bottom bar
         ├── ChoreList/ + ChoreForm/     ← Chore list, rows, add/edit sheet
         ├── Categories/                 ← Category grid and add/edit form
         ├── Shopping/                   ← Shopping list, rows, item/store/type forms
@@ -241,12 +244,14 @@ Every request to Firestore and Auth carries a Firebase App Check token proving i
 
 - **Premium plans.** Product IDs `maplehome.premium.monthly`, `.yearly` (one subscription group, "MapleHome Premium") and `maplehome.premium.lifetime` (non-consumable). `StoreKit/MapleHome.storekit` defines them for local testing: it's attached to the Run scheme, so ⌘R in Xcode with `SUBSCRIPTIONS_ENABLED: "YES"` shows real-looking plans and test purchases. `xcodebuild test … -only-testing:HouseholdAppTests` runs `StoreKitTests` (prices, purchase, lifetime-over-subscription, refund) with no App Store. To launch: create the same IDs and prices in App Store Connect (Family Sharing on), add the paid team, then set `SUBSCRIPTIONS_ENABLED: "YES"`. Turning it on also locks those features for existing households, including ours, until someone buys. The household's `premium` field is written by the client, so any member could fake it; verify purchases server-side (App Store Server Notifications or RevenueCat) before relying on it for revenue.
 
+- **Banner ads (AdMob).** IDs are `ADMOB_APP_ID` and `ADMOB_BANNER_UNIT_ID` in `project.yml`. Debug always uses Google's sample IDs (test ads). Release has no banner ID yet, so it shows no ads and asks nothing. To switch ads on: in AdMob add MapleHome as an iOS app and create a **Banner** ad unit with automatic refresh, put both IDs in the Release config, and under Privacy & messaging create the European regulations message (the app is sold in the UK and Switzerland) and the US states one. Skip the IDFA message: the app shows Apple's tracking prompt itself. Publish AdMob's `app-ads.txt` line at the root of the developer website (`https://jmadamic.github.io/app-ads.txt`, which needs a `jmadamic.github.io` repo; this repo's `/HouseholdApp/` path isn't the root). Then follow "For 2.7" in `appstore-listing.md` when submitting. Never tap our own live ads. A VPN or network ad blocker stops ads and the consent check, so nothing shows; for layout work, launch a Debug build with `-AdPlaceholder YES`.
+
 - **Sign in with Apple switch.** On (Dec 2026): `project.yml` has the paid team, `SIGN_IN_WITH_APPLE: "YES"` and `APP_ENTITLEMENTS: HouseholdApp-Paid.entitlements` (Sign in with Apple + App Attest). The free personal team can't provision either; to build with it, set `DEVELOPMENT_TEAM: JBZQM9YC55`, `SIGN_IN_WITH_APPLE: "NO"` and `APP_ENTITLEMENTS: HouseholdApp.entitlements`. In Firebase console → Authentication → Sign-in method, enable **Apple**. Add the Services ID, Team ID, Key ID and private key there too, which `revokeToken` needs on Delete Account.
 - `ITSAppUsesNonExemptEncryption = false` in Info.plist: only iOS's built-in HTTPS is used, so uploads skip the export compliance question.
 
 - New installs start with generic stores (Grocery Store, Pharmacy, Hardware Store, Online). Phones that had the app before v2.4 keep the old defaults (Costco, Zehrs, Home Depot, Walmart, Amazon) as their own stores, once, via `AppSettings.migrateStoreDefaults`.
 
-- `HouseholdApp/Resources/PrivacyInfo.xcprivacy` declares the data collected (email, name, user ID, photos, other user content; all linked, app functionality only, no tracking) and the UserDefaults API reason `CA92.1`. Keep it, `docs/privacy.html` and the App Privacy answers in App Store Connect in step whenever the app starts storing something new.
+- `HouseholdApp/Resources/PrivacyInfo.xcprivacy` declares the data collected (email, name, user ID, photos, other user content; all linked, app functionality only; GoogleMobileAds ships its own manifest for ad data and tracking) and the UserDefaults API reason `CA92.1`. Keep it, `docs/privacy.html` and the App Privacy answers in App Store Connect in step whenever the app starts storing something new.
 - `docs/` is served by GitHub Pages from `main` → `/docs` at `https://jmadamic.github.io/HouseholdApp/`. `SettingsView.privacyPolicyURL` / `supportURL` point there.
 
 ---

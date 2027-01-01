@@ -220,6 +220,9 @@ At the top of category, store, and item-type forms: a large icon on a 12% wash o
 ### Navigation
 A scrolling bottom bar in the system `.bar` material, with SF Symbol tab icons and Caption 2 labels: five tabs visible, snapping to whole tabs, swipeable, with a tint-colored chevron at either end when more tabs lie that way (hidden, keeping its space, when not). The selected tab is tint color, the others secondary. Custom because a stock tab bar forces a More screen past five tabs; it is the one deliberate exception to stock chrome, and it should stay visually indistinguishable from a system tab bar apart from the arrows. Which tabs show and their order are user-configurable per device (Settings → Tabs); with five or fewer shown, the arrows never appear. Inline titles on sheets and detail screens; toolbar actions (add, mic) are SF Symbols in the tint color; anything less obvious goes in a "…" menu with text labels (Meals: My Meals, Plan from Spreadsheet).
 
+### Ad Banner
+One full-width banner (50 to 90 pt tall, chosen by Google for the width) between the tab content and the bottom bar on the same `.bar` material, with a divider above and 6 pt of space above and below so a tap meant for a tab never lands on it. No space is held before an ad loads, and it collapses while the keyboard is up. It is the only ad placement: never inside a list, on a sheet, full screen or during first-launch setup. Read by VoiceOver as "Advertisement".
+
 ### Sync Banner
 A full-width strip at the top of RootView, above every tab: SF Symbol plus one footnote sentence, on a 12% wash (secondary for offline, orange for "not synced yet") over the `.bar` material. Shown only while there's something to say; announced to VoiceOver when it appears.
 
