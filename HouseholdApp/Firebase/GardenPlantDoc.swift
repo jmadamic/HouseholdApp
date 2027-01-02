@@ -1,5 +1,6 @@
 // GardenPlantDoc.swift
-// Firestore-backed model for something growing in the garden.
+// Firestore-backed model for an outdoor plant. See PlantDoc for what it
+// shares with indoor ones.
 // Lives at /households/{id}/gardenPlants/{plantId}.
 //
 // A plant can produce MULTIPLE harvests over a season (raspberries every
@@ -43,7 +44,7 @@ struct PlantHarvest: Codable, Identifiable, Hashable {
 
 // ── Plant ─────────────────────────────────────────────────────────────────────
 
-struct GardenPlantDoc: Codable, Identifiable {
+struct GardenPlantDoc: Codable, Identifiable, PlantDoc {
     var id: String
     /// Photo IDs at /households/{id}/photos (see PhotoStore). Optional +
     /// defaulted so older documents and builds are unaffected.
@@ -59,9 +60,9 @@ struct GardenPlantDoc: Codable, Identifiable {
     var isHarvested: Bool
     var harvestedAt: Date?
     var createdAt: Date
-    /// The season's expected harvests. Optional + defaulted for backward
-    /// compat: nil means a pre-harvests document — `allHarvests` synthesizes
-    /// one entry from the legacy fields.
+    /// The season's expected harvests; empty = none wanted. nil means a
+    /// pre-harvests document: `allHarvests` synthesizes one entry from the
+    /// legacy fields.
     var harvests: [PlantHarvest]? = nil
     /// True for plants that are simply ready whenever you need them (herbs,
     /// cut-and-come-again greens). No dated harvests; never auto-completes
@@ -73,10 +74,30 @@ struct GardenPlantDoc: Codable, Identifiable {
     /// date. Optional + defaulted for backward compat; nil = still growing.
     var seasonEndedAt: Date? = nil
 
-    var alwaysReady: Bool { isAlwaysReady == true }
-    var isDoneForSeason: Bool { seasonEndedAt != nil }
+    /// Shared with indoor plants since 2.7 (11).
+    var room: String? = nil
+    var light: String? = nil
+    var pot: String? = nil
+    var photoReminder: Bool? = nil
+    /// When each of `photoIds` was taken, by photo ID. The IDs stay the list
+    /// that counts: every build reads and deletes by it. One missing here
+    /// (added by an older build) dates from when the plant was added.
+    var photoDates: [String: Date]? = nil
 
-    var nameSafe: String { name }
+    var side: PlantSide { .outdoor }
+    var isFinished: Bool { isFullyHarvested }
+    var startedAt: Date? {
+        get { plantedAt }
+        set { plantedAt = newValue }
+    }
+    var plantPhotos: [PlantPhoto] {
+        get { (photoIds ?? []).map { PlantPhoto(id: $0, takenAt: photoDates?[$0] ?? createdAt) } }
+        set {
+            photoIds = newValue.isEmpty ? nil : newValue.map(\.id)
+            photoDates = newValue.isEmpty ? nil : Dictionary(newValue.map { ($0.id, $0.takenAt) }, uniquingKeysWith: { a, _ in a })
+        }
+    }
+    var isDoneForSeason: Bool { seasonEndedAt != nil }
 
     // ── Harvest helpers ────────────────────────────────────────────────────────
 
@@ -84,24 +105,19 @@ struct GardenPlantDoc: Codable, Identifiable {
     /// fields for documents created before multi-harvest support.
     var allHarvests: [PlantHarvest] {
         if alwaysReady { return [] }
-        if let harvests, !harvests.isEmpty {
+        if let harvests {
             return harvests.sorted { $0.expectedDate < $1.expectedDate }
         }
         return [PlantHarvest(id: "legacy-\(id)", expectedDate: expectedReadyDate,
                              amount: nil, isHarvested: isHarvested, harvestedAt: harvestedAt)]
     }
 
-    var pendingHarvests: [PlantHarvest] { allHarvests.filter { !$0.isHarvested } }
-
-    /// The next harvest still to come, if any.
-    var nextHarvest: PlantHarvest? { pendingHarvests.first }
-
     /// True once every expected harvest has been collected. Always-ready
-    /// plants never complete — they stay in the Growing section.
+    /// plants, and ones without harvests, never complete.
     /// Ending the season counts as finished regardless of pending harvests.
     var isFullyHarvested: Bool {
         if isDoneForSeason { return true }
-        return alwaysReady ? false : pendingHarvests.isEmpty
+        return !allHarvests.isEmpty && pendingHarvests.isEmpty
     }
 
     /// When this plant finished: the season end if marked, else its last
@@ -116,13 +132,6 @@ struct GardenPlantDoc: Codable, Identifiable {
         if isDoneForSeason { return .distantFuture }
         if alwaysReady { return .distantPast }
         return nextHarvest?.expectedDate ?? .distantFuture
-    }
-
-    /// Label for the next harvest, e.g. "2 zucchinis ready in 3 days".
-    var readyLabel: String {
-        if isDoneForSeason { return "Done for the season" }
-        if alwaysReady { return "Ready whenever" }
-        return nextHarvest?.readyLabel ?? "harvested"
     }
 
     /// Keeps the legacy single-harvest fields consistent with the harvests
@@ -146,6 +155,14 @@ struct GardenPlantDoc: Codable, Identifiable {
             return
         }
         let all = allHarvests
+        if all.isEmpty {
+            // Older builds always show a date: one far enough off that they
+            // neither remind about it nor hint at it on the shopping list.
+            expectedReadyDate = Calendar.current.date(byAdding: .year, value: 10, to: createdAt) ?? createdAt
+            isHarvested = false
+            harvestedAt = nil
+            return
+        }
         expectedReadyDate = nextHarvest?.expectedDate
             ?? all.last?.expectedDate ?? expectedReadyDate
         isHarvested = isFullyHarvested

@@ -16,30 +16,20 @@ struct ReadyPlant: Identifiable {
 
     var isReadyNow: Bool { daysUntilReady <= 0 }
 
-    init?(_ plant: GardenPlantDoc) {
-        guard !plant.isFullyHarvested else { return nil }
-        self.init(id: plant.id, name: plant.name, quantity: plant.quantity,
-                  alwaysReady: plant.alwaysReady, next: plant.nextHarvest)
-    }
-
-    init?(_ plant: HousePlantDoc) {
-        self.init(id: plant.id, name: plant.name, quantity: nil,
-                  alwaysReady: plant.alwaysReady, next: plant.nextHarvest)
-    }
-
-    private init?(id: String, name: String, quantity: String?, alwaysReady: Bool, next: PlantHarvest?) {
-        guard alwaysReady || next != nil else { return nil }
-        self.id = id
-        self.name = name
-        self.quantity = quantity
-        isAlwaysReady = alwaysReady
-        label = alwaysReady ? "Ready whenever" : next?.readyLabel ?? ""
-        daysUntilReady = alwaysReady ? 0 : next?.daysUntilReady ?? 0
+    /// nil if it's finished or has no harvest to come.
+    init?(_ plant: any PlantDoc) {
+        guard !plant.isFinished, plant.alwaysReady || plant.nextHarvest != nil else { return nil }
+        id = plant.id
+        name = plant.name
+        quantity = plant.quantity
+        isAlwaysReady = plant.alwaysReady
+        label = plant.alwaysReady ? "Ready whenever" : plant.nextHarvest?.readyLabel ?? ""
+        daysUntilReady = plant.alwaysReady ? 0 : plant.nextHarvest?.daysUntilReady ?? 0
     }
 
     /// Ready now or within `days`: ready-whenever plants first, then soonest.
     static func soon(outdoor: [GardenPlantDoc], indoor: [HousePlantDoc], withinDays days: Int = 14) -> [ReadyPlant] {
-        (outdoor.compactMap(ReadyPlant.init) + indoor.compactMap(ReadyPlant.init))
+        (outdoor.compactMap { ReadyPlant($0) } + indoor.compactMap { ReadyPlant($0) })
             .filter { $0.daysUntilReady <= days }
             .sorted { ($0.isAlwaysReady ? 0 : 1, $0.daysUntilReady) < ($1.isAlwaysReady ? 0 : 1, $1.daysUntilReady) }
     }

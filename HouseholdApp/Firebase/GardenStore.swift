@@ -59,15 +59,14 @@ final class GardenStore: ObservableObject {
         if !keepPhotos { PhotoStore.delete(ids: plant.photoIds ?? [], householdId: householdId) }
     }
 
-    /// Marks the plant's NEXT pending harvest as collected.
-    func markNextHarvested(_ plant: GardenPlantDoc, householdId: String) {
-        var updated = plant
-        var all = plant.allHarvests
-        guard let idx = all.firstIndex(where: { !$0.isHarvested }) else { return }
-        all[idx].isHarvested = true
-        all[idx].harvestedAt = Date()
-        updated.harvests = all
-        save(updated, householdId: householdId)
+    /// Only the photos, so an edit made on another phone meanwhile stays.
+    func setPhotos(_ photos: [PlantPhoto], plantId: String, householdId: String) {
+        guard !householdId.isEmpty else { return }
+        db.collection("households").document(householdId)
+            .collection("gardenPlants").document(plantId).updateData([
+                "photoIds": photos.map(\.id),
+                "photoDates": Dictionary(photos.map { ($0.id, Timestamp(date: $0.takenAt)) }, uniquingKeysWith: { a, _ in a }),
+            ])
     }
 
     /// Undoes the most recently collected harvest.

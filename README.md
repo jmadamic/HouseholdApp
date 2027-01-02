@@ -20,8 +20,9 @@ Data lives in **Cloud Firestore** and syncs in real time between everyone in the
 | **Trips** (was Packing) | Create trips/events with dates and pack per-section (Clothing, Food, Toiletries, custom…). Meals tied to a trip auto-add their ingredients to the Food section; chores can be tied to a trip too (e.g. "turn off water heater before leaving") |
 | **Meal planning** | Plan meals by day and type (breakfast, brunch, lunch, dinner, snack, dessert) with an optional dish name and assigned cook(s). Track ingredients you have vs. need — missing ones can be added to the grocery list in one tap, and each grocery item links back to its meal. Checking one off the shopping list marks the ingredient bought on the meal ("Bought", and the "needed" count drops); unchecking puts it back. Meals auto-complete once their day passes (no checkbox). Attach a recipe link and/or typed instructions |
 | **My Meals library** | Save any meal for repeated use, then plan it again with one tap (prefills ingredients, recipe, instructions). Share a meal — full details as text — via the standard share sheet |
-| **Plants: Outdoor** (was Garden) | The Plants tab has an **Indoor / Outdoor** switch, and **+** opens one form that starts with that choice and shows the options that fit. Outdoors, track what you're growing with multiple harvests per plant, each with its own date and amount ("2 zucchinis", "some raspberries") — or mark herbs as "always ready" to pick as needed. Shopping-list items matching a crop that's ready (or close) show a "Growing" hint with the expected amount so you can hold off buying, and the add-item form has a "See what's ready soon" browser listing everything ripening in the next two weeks. Swipe right (or use the button in the edit form) to mark any plant **done for the season**, even always-ready herbs or ones with harvests left; it moves to Done and is deleted a week later (swipe right again to undo). Gardening chores appear in both the Chores tab and the Plants tab. Outdoor plants can have care reminders too (see Indoor plants) |
-| **Plants: Indoor** | Each houseplant has a room, light, pot and notes, and any care you set: water, mist, fertilize, rotate, trim, repot or your own, every so many days, weeks or months, with a different interval for winter if you like. What's due is at the top: tap to check it off (the next date counts from the day it's done), swipe left for **Not Yet** if the soil is still wet, or use **Watered All** when several need water. Each job can also show in the Chores tab (off by default). Every plant keeps up to **12 dated photos**, with an optional monthly reminder to take one and a **Then and Now** comparison. Indoor plants can have **harvests** too: dated, or ready whenever for herbs. They show on the shopping list, in Ready Soon and in harvest reminders like outdoor ones, but the plant is never finished or removed |
+| **Plants** (was Garden) | An **Indoor / Outdoor** switch over the same list, plant page and form. Every plant can have a room or spot, how many, light, pot, notes and the date you planted or got it, all optional. **Care:** water, mist, fertilize, rotate, trim, repot or your own, every so many days, weeks or months, with a different interval for winter if you like. What's due is at the top: tap to check it off (the next date counts from the day it's done), swipe left for **Not Yet**, or use **Watered All**. Each job can also show in the Chores tab (off by default). **Photos:** up to **12 dated photos** per plant, with an optional monthly reminder and a **Then and Now** comparison |
+| **Harvests** | Optional for any plant: dated, each with its own amount ("2 zucchinis", "some raspberries"), or **Ready whenever** for herbs. Shopping-list items matching a crop that's ready (or close) show a "Growing" hint so you can hold off buying, and the add-item form has a "See what's ready soon" browser for the next two weeks. Swipe right on a plant to mark its next harvest picked |
+| **Outdoor only** | A plant with every harvest picked, or marked **Done for Season** (swipe right, or its page), moves to Done and is deleted a week later; swipe right again to undo. One without harvests stays until you end its season. Garden chores show here and in the Chores tab. Indoor plants never finish |
 | **Wants** (was Wants) | A collaborative wishlist for things you're researching (a new bed, a dishwasher). Track must-haves vs nice-to-haves, dated research notes attributed to whoever wrote them (you can edit your own), and links. When you decide, "Add to Shopping List" prefills a shopping item from what you've gathered |
 | **Upkeep** | A service log for cars, the furnace, water heater, softener, washer, dryer and anything else you look after or that's under warranty. Each item keeps its make/model/serial (VIN), purchase, warranty and return deadline, photos, and a **service history**: what was done, when, by whom, at what odometer reading, what it cost, with the receipt photo. **Tasks** repeat by date, by distance, or whichever comes first ("every 8,000 km or 6 months"), start from suggested jobs for that kind of item, and **show in Chores** with the item's badge; checking one off anywhere opens a prefilled log sheet, and Save adds the history entry and sets the next one. Between odometer readings the app estimates from your driving so far, and asks for a new one after 30 days. A task's parts go **on the Shopping list** in one tap, linked to the item. "Due Soon" gathers overdue tasks, ending warranties and return deadlines. Items you no longer own can be archived with their history. A Want marked "Got it" offers to start tracking it here |
 | **Service history export** | Upkeep → an item → Export History (or the "…" menu for everything): a **PDF** to hand to a buyer, or a **spreadsheet** (CSV). Choose whether to include job costs, the VIN/serial and receipt photos; what you paid for the item is left out unless you turn it on. Shared or saved with the standard share sheet |
@@ -99,8 +100,9 @@ HouseholdApp/
     │   ├── SavedMealDoc.swift + SavedMealStore.swift    ← "My Meals" reusable library
     │   ├── TripDoc.swift + TripStore.swift              ← Trips/events for packing; activeTrips / archivedTrips; optional per-trip `reminders` (TripReminders)
     │   ├── PackingItemDoc.swift + PackingStore.swift
-    │   ├── GardenPlantDoc.swift + GardenStore.swift     ← Plants, harvests, always-ready herbs, done-for-season
-    │   ├── HousePlantDoc.swift + HousePlantStore.swift ← Indoor plants and their dated photos; the store also holds plant care
+    │   ├── GardenPlantDoc.swift + GardenStore.swift     ← Outdoor plants: done-for-season, and the single-harvest fields older builds read
+    │   ├── PlantDoc.swift + PlantStores.swift           ← What indoor and outdoor plants share, and one set of actions for both
+    │   ├── HousePlantDoc.swift + HousePlantStore.swift ← Indoor plants; the store also holds plant care
     │   ├── PlantCareDoc.swift          ← Water/repot/… schedules (indoor and garden plants), next-due and winter rules
     │   ├── WishDoc.swift + WishStore.swift              ← "Wants" research items
     │   ├── UpkeepItemDoc.swift         ← Things you look after; `UpkeepSchedule` = all due-date and odometer math
@@ -338,13 +340,17 @@ All documents are Codable Swift structs in `HouseholdApp/Firebase/`.
 
 Neither collection is ever cleaned up automatically.
 
-### HousePlantDoc — `…/housePlants/{id}`
+### HousePlantDoc and GardenPlantDoc — `…/housePlants/{id}` (indoor), `…/gardenPlants/{id}` (outdoor)
+
+The same fields; where the stored name differs, outdoor is second.
 
 | Field | Type | Description |
 |---|---|---|
-| `name` / `room` / `light` / `pot` / `notes` | String / optional | Plant details |
-| `acquiredAt` / `createdAt` | Date? / Date | When you got it, when it was added |
-| `photos` | [{id, takenAt}]? | Dated photo IDs, up to 12 (`HousePlantDoc.photoLimit`) |
+| `name` / `quantity` / `room` / `light` / `pot` / `notes` | String / optional | Plant details |
+| `acquiredAt` or `plantedAt` / `createdAt` | Date? / Date | When you got it, when it was added |
+| `photos`, or `photoIds` + `photoDates` | [{id, takenAt}]?, or [String]? + {id: Date}? | Dated photo IDs, up to 12 (`PlantPhoto.limit`) |
+| `harvests` / `isAlwaysReady` | [{expectedDate, amount, isHarvested, harvestedAt}]? / Bool? | Dated harvests (empty = none), or ready whenever |
+| `seasonEndedAt` | Date? | Outdoor only: done for the season |
 | `photoReminder` | Bool? | Monthly reminder to take a photo |
 
 ### PlantCareDoc — `…/plantCare/{id}`

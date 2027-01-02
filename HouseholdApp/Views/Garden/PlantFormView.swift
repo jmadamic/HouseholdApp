@@ -1,19 +1,11 @@
 // PlantFormView.swift
-// Add or edit a plant. A new one starts with Indoor or Outdoor, and the form
-// shows that side's options. Both kinds can have dated harvests, each with an
-// optional amount ("2 zucchinis") that the shopping-list hint shows, or be
-// ready whenever you pick. The side can't change once saved: indoor and
-// outdoor plants are separate documents (HousePlantDoc, GardenPlantDoc).
+// Add or edit a plant. The form is the same indoors and out; a new plant picks
+// its side at the top, which only changes a few words and what's filled in to
+// start with. Harvests are optional: dated, each with an optional amount ("2
+// zucchinis") that the shopping-list hint shows, or ready whenever you pick.
+// The side can't change once saved: the two kinds are separate collections.
 
 import SwiftUI
-
-/// The two sides of the Plants tab. Raw values are stored on each phone.
-enum PlantSide: String, CaseIterable {
-    case indoor = "Indoor", outdoor = "Garden"
-
-    static let storageKey = "gardenSide"
-    var label: String { self == .indoor ? "Indoor" : "Outdoor" }
-}
 
 private enum HarvestMode: String {
     case none, dates, whenever
@@ -26,10 +18,8 @@ struct PlantFormView: View {
     @EnvironmentObject private var plantStore:    HousePlantStore
     @EnvironmentObject private var householdCtrl: HouseholdController
 
-    /// The outdoor plant to edit, or a draft to start from.
-    private let plant: GardenPlantDoc?
-    /// The indoor plant to edit.
-    private let housePlant: HousePlantDoc?
+    /// The plant to edit, or a draft to start from.
+    private let plant: (any PlantDoc)?
     private let isNew: Bool
 
     /// The side shown in the Plants tab; follows a plant just added.
@@ -41,58 +31,48 @@ struct PlantFormView: View {
     @State private var cleanDraft: String?
     @State private var newId = UUID().uuidString
 
-    // Both kinds
     @State private var name = ""
+    @State private var quantity = ""
+    @State private var room = ""
+    @State private var light = ""
+    @State private var pot = ""
     @State private var notes = ""
-    /// Planted (outdoor) or got it (indoor).
     @State private var tracksDate = false
     @State private var startedAt = Calendar.current.startOfDay(for: .now)
-    /// Kept per side, so looking at the other one doesn't lose the choice.
-    @State private var indoorHarvest = HarvestMode.none
-    @State private var outdoorHarvest = HarvestMode.dates
+    @State private var harvestMode = HarvestMode.none
     @State private var harvests = [PlantHarvest(expectedDate: Calendar.current.startOfDay(for: .now))]
+    /// nil until chosen: on for a new indoor plant, off outdoors.
+    @State private var photoReminder: Bool?
     @State private var care: [PlantCareDoc] = []
     @State private var originalCare: [PlantCareDoc] = []
     /// The watering job a new indoor plant starts with.
     @State private var starterCare: [PlantCareDoc] = []
     @StateObject private var photos = PhotoDraft()
 
-    // Outdoor
-    @State private var quantity = ""
-
-    // Indoor
-    @State private var room = ""
-    @State private var light = ""
-    @State private var pot = ""
-    @State private var photoReminder = true
-
     /// A new plant, on the given side.
     init(newOn side: PlantSide) {
-        plant = nil; housePlant = nil; isNew = true
+        plant = nil; isNew = true
         _side = State(initialValue: side)
     }
     /// A new plant handed over already filled in (voice entry).
-    init(draft: GardenPlantDoc, side: PlantSide) {
-        plant = draft; housePlant = nil; isNew = true
+    init(draft: any PlantDoc, side: PlantSide) {
+        plant = draft; isNew = true
         _side = State(initialValue: side)
     }
-    init(editing plant: GardenPlantDoc) {
-        self.plant = plant; housePlant = nil; isNew = false
-        _side = State(initialValue: .outdoor)
-    }
-    init(editing plant: HousePlantDoc) {
-        self.plant = nil; housePlant = plant; isNew = false
-        _side = State(initialValue: .indoor)
+    init(editing plant: any PlantDoc) {
+        self.plant = plant; isNew = false
+        _side = State(initialValue: plant.side)
     }
 
-    private var plantId: String { housePlant?.id ?? plant?.id ?? newId }
+    private var plantId: String { plant?.id ?? newId }
     private var householdId: String { householdCtrl.household?.id ?? "" }
+    private var stores: PlantStores { PlantStores(indoor: plantStore, outdoor: gardenStore, householdId: householdId) }
+    private var remindsPhoto: Bool { photoReminder ?? (isNew && side == .indoor) }
     private var trimmedName: String { name.trimmingCharacters(in: .whitespaces) }
-    private var harvestMode: HarvestMode { side == .indoor ? indoorHarvest : outdoorHarvest }
     private var isValid: Bool { !trimmedName.isEmpty && (harvestMode != .dates || !harvests.isEmpty) }
     private var draftSnapshot: String {
-        String(describing: [name, notes, tracksDate, startedAt, indoorHarvest, outdoorHarvest, harvests, care,
-                            photos.ids, quantity, room, light, pot, photoReminder] as [Any])
+        String(describing: [name, quantity, room, light, pot, notes, tracksDate, startedAt, harvestMode, harvests,
+                            photoReminder as Any, care, photos.ids] as [Any])
     }
 
     var body: some View {
@@ -104,37 +84,29 @@ struct PlantFormView: View {
                             ForEach(PlantSide.allCases, id: \.self) { Text($0.label).tag($0) }
                         }
                         .pickerStyle(.segmented)
-                    } footer: {
-                        Text(side == .indoor
-                             ? "A houseplant or an indoor herb, with a room and a photo timeline."
-                             : "Something in the garden, a bed or a planter outside.")
                     }
                 }
 
                 Section {
-                    TextField(side == .indoor ? "Name, e.g. \"Monstera\"" : "What are you growing?", text: $name)
-                    if side == .indoor { roomField } else {
-                        TextField("Number of plants (optional, e.g. \"3 plants\")", text: $quantity)
-                    }
+                    TextField(side == .indoor ? "Name, e.g. \"Monstera\"" : "Name, e.g. \"Zucchini\"", text: $name)
+                    roomField
+                    TextField("How many (optional), e.g. \"3 plants\"", text: $quantity)
                 } footer: {
                     if harvestMode != .none {
                         Text("Use the same name you'd put on the grocery list (e.g. \"Basil\") so the shopping hint can match it.")
                     }
                 }
 
-                // What matters most comes first: watering indoors, harvests outdoors.
-                if side == .indoor {
-                    PlantCareEditor(plantId: plantId, care: $care)
-                    harvestSection
-                } else {
-                    harvestSection
-                    PlantCareEditor(plantId: plantId, care: $care)
+                PlantCareEditor(plantId: plantId, care: $care)
+                harvestSection
+                // Later photos go in the plant's timeline, with their dates.
+                if isNew { PhotoSection(draft: photos) }
+                Section {
+                    Toggle("Monthly photo reminder", isOn: Binding(get: { remindsPhoto }, set: { photoReminder = $0 }))
+                } footer: {
+                    Text("A month after the last photo, so you can see how it's growing. Keeps up to \(PlantPhoto.limit) photos.")
                 }
-
-                // A saved indoor plant's photos are in its timeline, with their dates.
-                if side == .outdoor || isNew { PhotoSection(draft: photos) }
-
-                if side == .indoor { indoorSections } else { outdoorSections }
+                detailsSection
             }
             .navigationTitle(isNew ? "New Plant" : "Edit Plant")
             .navigationBarTitleDisplayMode(.inline)
@@ -154,24 +126,25 @@ struct PlantFormView: View {
     // MARK: - Sections
 
     private var roomField: some View {
-        HStack {
-            TextField("Room (optional)", text: $room)
-            if !plantStore.rooms.isEmpty {
+        let used = stores.rooms(on: side)
+        return HStack {
+            TextField(side == .indoor ? "Room (optional)" : "Spot (optional), e.g. \"Raised bed\"", text: $room)
+            if !used.isEmpty {
                 Menu {
-                    ForEach(plantStore.rooms, id: \.self) { option in Button(option) { room = option } }
+                    ForEach(used, id: \.self) { option in Button(option) { room = option } }
                 } label: {
                     Image(systemName: "chevron.up.chevron.down")
                         .frame(width: 44, height: 32).contentShape(Rectangle())
                 }
-                .accessibilityLabel("Choose a room")
+                .accessibilityLabel(side == .indoor ? "Choose a room" : "Choose a spot")
             }
         }
     }
 
     private var harvestSection: some View {
         Section {
-            Picker("Harvest", selection: side == .indoor ? $indoorHarvest : $outdoorHarvest) {
-                if side == .indoor { Text("None").tag(HarvestMode.none) }
+            Picker("Harvest", selection: $harvestMode) {
+                Text("None").tag(HarvestMode.none)
                 Text("On dates").tag(HarvestMode.dates)
                 Text("Ready whenever").tag(HarvestMode.whenever)
             }
@@ -192,7 +165,7 @@ struct PlantFormView: View {
         } footer: {
             switch harvestMode {
             case .none:
-                Text("For herbs, peppers, citrus or anything else you pick, choose when it's ready.")
+                Text("Optional. For anything you pick, choose when it's ready and the shopping list will tell you.")
             case .whenever:
                 Text("For herbs and cut-and-come-again greens: no dates. It shows as \"Ready whenever\", and the shopping hint always applies.")
             case .dates:
@@ -201,55 +174,18 @@ struct PlantFormView: View {
         }
     }
 
-    @ViewBuilder
-    private var indoorSections: some View {
-        Section {
-            Toggle("Monthly photo reminder", isOn: $photoReminder)
-        } footer: {
-            Text("A month after the last photo, so you can see how it's growing. Keeps up to \(HousePlantDoc.photoLimit) photos.")
-        }
-
+    private var detailsSection: some View {
         Section("Details (optional)") {
             Picker("Light", selection: $light) {
                 Text("Not set").tag("")
                 ForEach(PlantLight.allCases) { Text($0.label).tag($0.rawValue) }
             }
             TextField("Pot, e.g. \"6 inch terracotta\"", text: $pot)
-            Toggle("Track when you got it", isOn: $tracksDate)
+            Toggle("Track when you planted or got it", isOn: $tracksDate)
             if tracksDate {
-                DatePicker("Got it", selection: $startedAt, in: ...Date(), displayedComponents: .date)
+                DatePicker("Planted or got it", selection: $startedAt, in: ...Date(), displayedComponents: .date)
             }
             TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...10)
-        }
-    }
-
-    @ViewBuilder
-    private var outdoorSections: some View {
-        Section("Details (optional)") {
-            Toggle("Track planted date", isOn: $tracksDate)
-            if tracksDate {
-                DatePicker("Planted", selection: $startedAt, in: ...Date(), displayedComponents: .date)
-            }
-            TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...10)
-        }
-
-        if let plant, !isNew {
-            Section {
-                Button {
-                    gardenStore.setDoneForSeason(plant, !plant.isDoneForSeason, householdId: householdId)
-                    dismiss()
-                } label: {
-                    if plant.isDoneForSeason {
-                        Label("Still Growing — Undo Done for Season", systemImage: "arrow.uturn.backward")
-                    } else {
-                        Label("Done for the Season", systemImage: "moon.zzz.fill")
-                    }
-                }
-            } footer: {
-                Text(plant.isDoneForSeason
-                     ? "This plant is removed automatically a week after the season ended."
-                     : "Marks it done (even with harvests left) and removes it automatically after a week.")
-            }
         }
     }
 
@@ -265,7 +201,7 @@ struct PlantFormView: View {
                 .font(.subheadline)
 
             // Mark this batch as picked (or undo). Same effect as the
-            // "Harvested" swipe in the Outdoor list, available while editing.
+            // "Harvested" swipe in the list, available while editing.
             Button {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 harvest.wrappedValue.isHarvested.toggle()
@@ -286,29 +222,19 @@ struct PlantFormView: View {
     private func load() {
         guard !loaded else { return }
         loaded = true
-        photos.start(ids: plant?.photoIds, householdId: householdId)
-        if let p = housePlant {
-            name = p.name
-            notes = p.notes ?? ""
-            room = p.room ?? ""
-            light = p.light ?? ""
-            pot = p.pot ?? ""
-            photoReminder = p.photoReminder == true
-            tracksDate = p.acquiredAt != nil
-            startedAt = p.acquiredAt ?? startedAt
-            indoorHarvest = p.alwaysReady ? .whenever : p.allHarvests.isEmpty ? .none : .dates
-            if indoorHarvest == .dates { harvests = p.allHarvests }
-        } else if let p = plant {
-            name = p.name
-            notes = p.notes ?? ""
-            quantity = p.quantity ?? ""
-            tracksDate = p.plantedAt != nil
-            startedAt = p.plantedAt ?? startedAt
-            outdoorHarvest = p.alwaysReady ? .whenever : .dates
-            if !p.alwaysReady { harvests = p.allHarvests }
-            // A draft's date is today when none was said, so only a later one counts indoors.
-            if p.alwaysReady { indoorHarvest = .whenever }
-            else if (p.nextHarvest?.daysUntilReady ?? 0) > 0 { indoorHarvest = .dates }
+        photos.start(ids: nil, householdId: householdId)
+        if let plant {
+            name = plant.name
+            quantity = plant.quantity ?? ""
+            room = plant.room ?? ""
+            light = plant.light ?? ""
+            pot = plant.pot ?? ""
+            notes = plant.notes ?? ""
+            tracksDate = plant.startedAt != nil
+            startedAt = plant.startedAt ?? startedAt
+            photoReminder = plant.photoReminder
+            harvestMode = plant.alwaysReady ? .whenever : plant.allHarvests.isEmpty ? .none : .dates
+            if harvestMode == .dates { harvests = plant.allHarvests }
         }
         if isNew {
             starterCare = [.new(.water, plantId: plantId)]
@@ -330,7 +256,25 @@ struct PlantFormView: View {
     }
 
     private func save() {
-        if side == .indoor { saveIndoor() } else { saveOutdoor() }
+        // The stored copy, so photos added on another phone meanwhile stay.
+        // A draft is a new plant, and may be for the other side than it says.
+        let existing = isNew ? nil : stores.plant(plantId) ?? plant
+        var target: any PlantDoc = existing ?? (side == .indoor
+            ? HousePlantDoc(id: plantId, name: "")
+            : GardenPlantDoc(id: plantId, name: "", quantity: nil, expectedReadyDate: .now, plantedAt: nil, notes: nil,
+                             isHarvested: false, harvestedAt: nil, createdAt: Date()))
+        target.name = trimmedName
+        target.quantity = optional(quantity)
+        target.room = optional(room)
+        target.light = optional(light)
+        target.pot = optional(pot)
+        target.notes = optional(notes)
+        target.startedAt = tracksDate ? Calendar.current.startOfDay(for: startedAt) : nil
+        target.photoReminder = remindsPhoto
+        target.isAlwaysReady = harvestMode == .whenever
+        target.harvests = savedHarvests
+        if isNew { target.plantPhotos = (photos.commit() ?? []).map { PlantPhoto(id: $0, takenAt: .now) } }
+        stores.save(target)
         plantStore.saveCare(care, replacing: originalCare, householdId: householdId)
         if isNew { shownSide = side }
         dismiss()
@@ -341,8 +285,6 @@ struct PlantFormView: View {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    private var startDate: Date? { tracksDate ? Calendar.current.startOfDay(for: startedAt) : nil }
-
     private var savedHarvests: [PlantHarvest] {
         guard harvestMode == .dates else { return [] }
         return harvests.map { harvest in
@@ -350,39 +292,5 @@ struct PlantFormView: View {
             normalized.expectedDate = Calendar.current.startOfDay(for: harvest.expectedDate)
             return normalized
         }
-    }
-
-    private func saveIndoor() {
-        // The stored copy, so photos added on another phone meanwhile stay.
-        var target = plantStore.plant(plantId) ?? housePlant ?? HousePlantDoc(id: plantId, name: "")
-        target.name = trimmedName
-        target.room = optional(room)
-        target.light = optional(light)
-        target.pot = optional(pot)
-        target.notes = optional(notes)
-        target.acquiredAt = startDate
-        target.photoReminder = photoReminder
-        target.isAlwaysReady = harvestMode == .whenever
-        target.harvests = savedHarvests
-        if isNew { target.photos = photos.commit()?.map { PlantPhoto(id: $0, takenAt: .now) } }
-        plantStore.save(target, householdId: householdId)
-    }
-
-    private func saveOutdoor() {
-        var target = plant ?? GardenPlantDoc(
-            id: plantId, name: "", quantity: nil,
-            expectedReadyDate: harvests.first?.expectedDate ?? .now,
-            plantedAt: nil, notes: nil,
-            isHarvested: false, harvestedAt: nil, createdAt: Date()
-        )
-        target.name          = trimmedName
-        target.quantity      = optional(quantity)
-        target.plantedAt     = startDate
-        target.notes         = optional(notes)
-        target.isAlwaysReady = harvestMode == .whenever
-        target.harvests      = savedHarvests
-        target.photoIds      = photos.commit()
-        // save() syncs the legacy single-harvest fields for older builds.
-        gardenStore.save(target, householdId: householdId)
     }
 }

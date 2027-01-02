@@ -58,6 +58,7 @@ final class NotificationManager {
     private var shopping: [ShoppingItemDoc] = []
     private var plants:   [GardenPlantDoc] = []
     private var housePlants: [HousePlantDoc] = []
+    private var allPlants: [any PlantDoc] { plants as [any PlantDoc] + housePlants as [any PlantDoc] }
     private var plantCare:   [PlantCareDoc] = []
     private var trips:    [TripDoc] = []
     private var packing:  [PackingItemDoc] = []
@@ -151,10 +152,8 @@ final class NotificationManager {
             }
         }
         if prefs.isOn(.garden) {
-            let growing = plants.filter { !$0.isFullyHarvested }.map { (id: $0.id, name: $0.nameSafe, harvests: $0.pendingHarvests) }
-                + housePlants.map { (id: $0.id, name: $0.name, harvests: $0.pendingHarvests) }
-            for plant in growing {
-                for harvest in plant.harvests {
+            for plant in allPlants where !plant.isFinished {
+                for harvest in plant.pendingHarvests {
                     let amount = harvest.amount.flatMap { $0.isEmpty ? nil : $0 }
                     entries += dated(.garden, id: "\(plant.id)-\(harvest.id)", title: plant.name,
                                      date: harvest.expectedDate, timed: false, prefs) { days in
@@ -252,7 +251,7 @@ final class NotificationManager {
         let today = cal.startOfDay(for: now)
         var jobs = PlantCareEntry.all(plantCare, indoor: housePlants, garden: plants)
             .map { (due: $0.care.nextDue, job: $0.care.labelBeforePlant, plant: $0.plantName) }
-        jobs += housePlants.compactMap { plant in
+        jobs += allPlants.compactMap { plant in
             plant.nextPhotoDue.map { (due: $0, job: "New photo of", plant: plant.name) }
         }
         var out: [Entry] = []

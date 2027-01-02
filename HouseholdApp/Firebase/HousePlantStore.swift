@@ -25,9 +25,6 @@ final class HousePlantStore: ObservableObject {
 
     func care(for plantId: String) -> [PlantCareDoc] { care.filter { $0.plantId == plantId } }
 
-    /// Rooms in use, for suggestions.
-    var rooms: [String] { Array(Set(plants.compactMap(\.room))).sorted() }
-
     func startListening(householdId: String) {
         stopListening()
         let household = db.collection("households").document(householdId)
