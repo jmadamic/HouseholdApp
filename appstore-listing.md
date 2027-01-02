@@ -97,7 +97,7 @@ Built after 2.5; add these when the next version goes in.
 - What's New: `• Indoor plants: a new side of the Plants tab (was Garden) with reminders you set for watering, feeding, repotting and more, plus monthly photos to see how each plant has grown`
 - `docs/support.html`: a short "How do I set up plant reminders?" answer, once it's live.
 
-## For 2.7 (banner ads, Plants tab, guides; build 10 on TestFlight, not submitted)
+## For 2.7 (banner ads, Plants tab, guides; build 11 on TestFlight, not submitted)
 
 The text above is what's live (2.5), so it still says "no ads". **Change all of this when 2.7 is submitted, not before** (App Privacy changes show on the live listing as soon as they're published):
 
