@@ -499,7 +499,8 @@ struct VoiceCaptureView: View {
             isHarvested: false, harvestedAt: nil, createdAt: Date()
         )
         plant.isAlwaysReady = intent.alwaysReady
-        plant.harvests = intent.alwaysReady ? [] : [PlantHarvest(expectedDate: ready)]
+        // No date said = no harvest, rather than one made up.
+        plant.harvests = intent.alwaysReady || intent.date == nil ? [] : [PlantHarvest(expectedDate: ready)]
         return plant
     }
 

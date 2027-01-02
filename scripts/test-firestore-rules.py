@@ -182,19 +182,20 @@ LIMITS = {
                              "notes": 20000}, "arr": {"ingredientNames": 300}},
     "trips":        {"txt": {"name": 500, "notes": 20000}, "obj": {"reminders": 10}},
     "packingItems": {"txt": {"name": 500, "section": 200, "tripId": 200, "mealId": 200}},
-    "gardenPlants": {"txt": {"name": 500, "quantity": 200, "notes": 20000}, "arr": {"harvests": 100}},
+    "gardenPlants": {"txt": {"name": 500, "quantity": 200, "room": 200, "light": 50, "pot": 200, "notes": 20000},
+                     "arr": {"harvests": 100, "assignedToMembers": 50, "photoIds": 100}, "obj": {"photoDates": 100}},
     "wishes":       {"txt": {"name": 500, "status": 50, "budget": 200},
                      "arr": {"notes": 500, "criteria": 200, "links": 100}},
     "upkeepItems":  {"txt": {"name": 500, "kind": 50, "make": 200, "model": 200, "year": 50, "serial": 200,
                              "store": 200, "warrantyNotes": 20000, "notes": 20000, "distanceUnit": 20},
                      "arr": {"photoIds": 10, "odometer": 400}},
-    "housePlants":  {"txt": {"name": 500, "room": 200, "light": 50, "pot": 200, "notes": 20000},
+    "housePlants":  {"txt": {"name": 500, "room": 200, "light": 50, "pot": 200, "quantity": 200, "notes": 20000},
                      "arr": {"photos": 100, "harvests": 100}},
     "plantCare":    {"txt": {"plantId": 200, "kind": 50, "title": 500, "unit": 20}, "arr": {"doneDates": 200}},
     "serviceRecords": {"txt": {"itemId": 200, "title": 500, "doneBy": 200, "notes": 20000, "choreId": 200},
                        "arr": {"photoIds": 10}},
 }
-PEOPLE = {"chores", "shoppingItems", "meals", "gardenPlants", "wishes"}
+PEOPLE = {"chores", "shoppingItems", "meals", "wishes"}
 
 
 def limit_problems(collection, fields):

@@ -105,7 +105,7 @@ The text above is what's live (2.5), so it still says "no ads". **Change all of 
 - Description, under PRIVATE BY DESIGN: `• Free, with no ads and no tracking` → `• Free, with one small banner ad. Your lists are never shared with advertisers`
 - What's New: `• MapleHome now shows a small banner ad above the bottom bar, which helps keep it free. You choose whether it can use tracking, and your household's lists are never shared with advertisers`
 - Description: `• Garden: what you've planted and when it'll be ready to harvest` → `• Plants: indoor and outdoor, with care reminders and harvest dates`
-- What's New: `• Garden is now Plants, with Indoor and Outdoor sides. Indoor plants can have harvests too` and `• A how-to guide in every tab: tap the ?`
+- What's New: `• Garden is now Plants, with Indoor and Outdoor sides. Every plant gets care reminders, a photo timeline and optional harvests` and `• A how-to guide in every tab: tap the ?`
 - App Review notes: `• From this version the app asks for an update when a newer one is on the App Store. It can't appear during review, since the build under review is the newest.`
 - App Privacy, add to the table below, and answer **Yes** to tracking:
 

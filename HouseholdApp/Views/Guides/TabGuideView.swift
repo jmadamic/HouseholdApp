@@ -46,14 +46,14 @@ extension AppTab {
             .init("archivebox", "Keep a past meal", "Meals clear a week after their day. Swipe right and choose Archive to keep one."),
         ]
         case .garden: return [
-            .init("plus.circle.fill", "Add a plant", "Tap + and choose Indoor or Outdoor. The form shows what fits: a room and light indoors, number of plants outdoors."),
+            .init("plus.circle.fill", "Add a plant", "Tap + and choose Indoor or Outdoor. Add its room or spot, and anything else you want to keep track of."),
             .init("leaf.fill", "Switch sides", "Indoor and Outdoor are at the top of the tab."),
-            .init("basket.fill", "Track harvests", "Set a date for each harvest, or Ready whenever for herbs. Indoor plants can have them too. Outdoors, swipe right on a plant for Harvested. Indoors, open it and tap the circle."),
+            .init("basket.fill", "Track harvests", "If you'll pick from it, set a date for each harvest, or Ready whenever for herbs. Swipe right on the plant for Harvested, or open it and tap the circle."),
             .init("cart.fill", "Buy less", "Anything ready, or nearly, shows a Growing tag on a matching Shopping item."),
             .init("drop.fill", "Set up care", "Add watering, feeding, repotting or your own job, with a longer gap in winter if you like. What's due is at the top: tap it when it's done, or swipe left for Not Yet."),
-            .init("camera.fill", "Watch it grow", "Indoor plants keep up to \(HousePlantDoc.photoLimit) dated photos. Turn on the monthly reminder to take one."),
+            .init("camera.fill", "Watch it grow", "Each plant keeps up to \(PlantPhoto.limit) dated photos. Turn on the monthly reminder to take one."),
             .init("checklist", "Garden chores", "On the Outdoor side, tap the checklist to add a gardening chore. It shows in Chores too."),
-            .init("moon.zzz.fill", "End the season", "Outdoors, swipe right and choose Done for Season. The plant is removed a week later. Indoor plants stay until you delete them."),
+            .init("moon.zzz.fill", "End the season", "Outdoors, swipe right and choose Done for Season. The plant is removed a week later, and so is one with every harvest picked. Indoor plants stay until you delete them."),
         ]
         case .packing: return [
             .init("plus.circle.fill", "Add a trip", "Tap + and set the name and dates. It works for events too."),

@@ -1,5 +1,5 @@
 // PlantPhotoTimeline.swift
-// An indoor plant's dated photos: add one, look back through them, and
+// A plant's dated photos: add one, look back through them, and
 // compare then and now. Storage and its limits are in Firebase/PhotoStore.swift.
 
 import ImageIO
@@ -8,10 +8,11 @@ import SwiftUI
 
 struct PlantPhotoSection: View {
     @EnvironmentObject private var plantStore:    HousePlantStore
+    @EnvironmentObject private var gardenStore:   GardenStore
     @EnvironmentObject private var householdCtrl: HouseholdController
     @EnvironmentObject private var subscriptions: SubscriptionStore
 
-    let plant: HousePlantDoc
+    let plant: any PlantDoc
 
     private enum Source { case camera, library }
 
@@ -28,6 +29,7 @@ struct PlantPhotoSection: View {
     @State private var missing: Set<String> = []
 
     private var householdId: String { householdCtrl.household?.id ?? "" }
+    private var stores: PlantStores { PlantStores(indoor: plantStore, outdoor: gardenStore, householdId: householdId) }
     private var photos: [PlantPhoto] { plant.timeline.filter { !missing.contains($0.id) } }
 
     var body: some View {
@@ -71,7 +73,7 @@ struct PlantPhotoSection: View {
                 CameraPicker { image in Task { await add(image, takenAt: .now) } }.ignoresSafeArea()
             }
             .fullScreenCover(item: $viewing) { PlantPhotoViewer(plantId: plant.id, startId: $0.id) }
-            .confirmationDialog("This plant has \(HousePlantDoc.photoLimit) photos", isPresented: Binding(
+            .confirmationDialog("This plant has \(PlantPhoto.limit) photos", isPresented: Binding(
                 get: { confirmingReplace != nil }, set: { if !$0 { confirmingReplace = nil } }),
                 titleVisibility: .visible, presenting: confirmingReplace) { source in
                 Button("Replace That Photo") { replaceConfirmed = true; open(source) }
@@ -90,9 +92,9 @@ struct PlantPhotoSection: View {
             if let due = plant.nextPhotoDue {
                 Text(PlantCareSchedule.daysLeft(due) <= 0
                      ? "Time for a new photo."
-                     : "\(photos.count) of \(HousePlantDoc.photoLimit). Next photo reminder \(due.formatted(date: .abbreviated, time: .omitted)).")
+                     : "\(photos.count) of \(PlantPhoto.limit). Next photo reminder \(due.formatted(date: .abbreviated, time: .omitted)).")
             } else {
-                Text("\(photos.count) of \(HousePlantDoc.photoLimit)")
+                Text("\(photos.count) of \(PlantPhoto.limit)")
             }
         }
     }
@@ -140,15 +142,15 @@ struct PlantPhotoSection: View {
         do {
             let id = try await PhotoStore.upload(image, householdId: householdId)
             // The stored copy: it may have changed during the upload.
-            guard let current = plantStore.plant(plant.id) else {
+            guard let current = stores.plant(plant.id) else {
                 PhotoStore.delete(ids: [id], householdId: householdId)
                 return
             }
             let replaced = replaceConfirmed ? current.photoToReplace : nil
-            var list = current.photos ?? []
+            var list = current.plantPhotos
             list.removeAll { $0.id == replaced?.id || missing.contains($0.id) }
             list.append(PlantPhoto(id: id, takenAt: min(takenAt, .now)))
-            plantStore.setPhotos(list, plantId: plant.id, householdId: householdId)
+            stores.setPhotos(list, of: plant.id)
             if let replaced { PhotoStore.delete(ids: [replaced.id], householdId: householdId) }
         } catch {
             errorMessage = error.localizedDescription
@@ -173,6 +175,7 @@ struct PlantPhotoSection: View {
 
 private struct PlantPhotoViewer: View {
     @EnvironmentObject private var plantStore:    HousePlantStore
+    @EnvironmentObject private var gardenStore:   GardenStore
     @EnvironmentObject private var householdCtrl: HouseholdController
     @Environment(\.dismiss) private var dismiss
 
@@ -186,7 +189,8 @@ private struct PlantPhotoViewer: View {
     }
 
     private var householdId: String { householdCtrl.household?.id ?? "" }
-    private var photos: [PlantPhoto] { plantStore.plant(plantId)?.timeline ?? [] }
+    private var stores: PlantStores { PlantStores(indoor: plantStore, outdoor: gardenStore, householdId: householdId) }
+    private var photos: [PlantPhoto] { stores.plant(plantId)?.timeline ?? [] }
 
     var body: some View {
         NavigationStack {
@@ -215,7 +219,7 @@ private struct PlantPhotoViewer: View {
         let gone = current
         let left = photos.filter { $0.id != gone }
         let index = photos.firstIndex { $0.id == gone } ?? 0
-        plantStore.setPhotos(left, plantId: plantId, householdId: householdId)
+        stores.setPhotos(left, of: plantId)
         PhotoStore.delete(ids: [gone], householdId: householdId)
         if left.isEmpty { dismiss() } else { current = left[min(index, left.count - 1)].id }
     }

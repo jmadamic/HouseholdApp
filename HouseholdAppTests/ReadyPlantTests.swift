@@ -41,6 +41,40 @@ final class ReadyPlantTests: XCTestCase {
         XCTAssertTrue(fern.allHarvests.isEmpty)
     }
 
+    func testOutdoorPlantWithoutHarvestsStays() {
+        var fern = outdoor("Hosta", 0)
+        fern.harvests = []
+        XCTAssertTrue(fern.allHarvests.isEmpty)
+        XCTAssertFalse(fern.isFinished, "or it would be cleaned up after a week")
+        XCTAssertNil(ReadyPlant(fern))
+        fern.syncLegacyFields()
+        XCTAssertFalse(fern.isHarvested)
+        XCTAssertGreaterThan(fern.expectedReadyDate, inDays(365), "older builds don't call it ready")
+        fern.seasonEndedAt = .now
+        XCTAssertTrue(fern.isFinished)
+    }
+
+    func testOutdoorPlantFinishesOnceEverythingIsPicked() {
+        var zucchini = outdoor("Zucchini", 0)
+        zucchini.harvests?[0].isHarvested = true
+        XCTAssertTrue(zucchini.isFinished)
+    }
+
+    func testOutdoorPlantsFromBeforeHarvestListsKeepTheirDate() {
+        var old = outdoor("Garlic", 20)
+        old.harvests = nil
+        XCTAssertEqual(old.nextHarvest?.daysUntilReady, 20)
+    }
+
+    func testOutdoorPhotosKeepTheirOrderAndDates() {
+        var plant = outdoor("Zucchini", 1)
+        plant.photoIds = ["old"]   // added by an older build: no date
+        XCTAssertEqual(plant.timeline.first?.takenAt, plant.createdAt)
+        plant.plantPhotos = [PlantPhoto(id: "b", takenAt: inDays(-1)), PlantPhoto(id: "a", takenAt: inDays(-30))]
+        XCTAssertEqual(plant.timeline.map(\.id), ["a", "b"])
+        XCTAssertEqual(plant.photoIds, ["b", "a"], "what older builds and deletes read")
+    }
+
     func testEveryTabHasAGuide() {
         for tab in AppTab.allCases { XCTAssertGreaterThanOrEqual(tab.guide.count, 4, tab.label) }
     }

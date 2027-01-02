@@ -80,7 +80,9 @@ service cloud.firestore {
              txt(d, 'tripId', 200) && txt(d, 'mealId', 200);
     }
     function validPlant(d) {
-      return base(d) && people(d) && txt(d, 'name', 500) && txt(d, 'quantity', 200) &&
+      return base(d) && arr(d, 'assignedToMembers', 50) && arr(d, 'photoIds', 100) &&
+             obj(d, 'photoDates', 100) && txt(d, 'name', 500) && txt(d, 'quantity', 200) &&
+             txt(d, 'room', 200) && txt(d, 'light', 50) && txt(d, 'pot', 200) &&
              txt(d, 'notes', 20000) && arr(d, 'harvests', 100);
     }
     function validWish(d) {
@@ -101,7 +103,7 @@ service cloud.firestore {
     function validHousePlant(d) {
       return base(d) && txt(d, 'name', 500) && txt(d, 'room', 200) && txt(d, 'light', 50) &&
              txt(d, 'pot', 200) && txt(d, 'notes', 20000) && arr(d, 'photos', 100) &&
-             arr(d, 'harvests', 100);
+             arr(d, 'harvests', 100) && txt(d, 'quantity', 200);
     }
     function validPlantCare(d) {
       return base(d) && txt(d, 'plantId', 200) && txt(d, 'kind', 50) && txt(d, 'title', 500) &&

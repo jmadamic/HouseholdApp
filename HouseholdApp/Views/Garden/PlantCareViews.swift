@@ -17,7 +17,7 @@ struct PlantCareEntry: Identifiable {
 
     static func all(_ care: [PlantCareDoc], indoor: [HousePlantDoc], garden: [GardenPlantDoc]) -> [PlantCareEntry] {
         let indoorNames = Dictionary(indoor.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
-        let gardenNames = Dictionary(garden.filter { !$0.isFullyHarvested }.map { ($0.id, $0.nameSafe) },
+        let gardenNames = Dictionary(garden.filter { !$0.isFullyHarvested }.map { ($0.id, $0.name) },
                                      uniquingKeysWith: { a, _ in a })
         return care.compactMap { job in
             if let name = indoorNames[job.plantId] { return PlantCareEntry(care: job, plantName: name, isIndoor: true) }

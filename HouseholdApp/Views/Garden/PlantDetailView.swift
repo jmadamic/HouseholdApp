@@ -1,10 +1,11 @@
-// HousePlantDetailView.swift
-// One indoor plant: its care, harvests, photo timeline, details, and what's been done.
+// PlantDetailView.swift
+// One plant, indoors or out: its care, harvests, photo timeline, details, and what's been done.
 
 import SwiftUI
 
-struct HousePlantDetailView: View {
+struct PlantDetailView: View {
     @EnvironmentObject private var plantStore:    HousePlantStore
+    @EnvironmentObject private var gardenStore:   GardenStore
     @EnvironmentObject private var householdCtrl: HouseholdController
     @EnvironmentObject private var undoCenter:    UndoCenter
     @Environment(\.dismiss) private var dismiss
@@ -13,10 +14,11 @@ struct HousePlantDetailView: View {
     @State private var showingEdit = false
 
     private var householdId: String { householdCtrl.household?.id ?? "" }
+    private var stores: PlantStores { PlantStores(indoor: plantStore, outdoor: gardenStore, householdId: householdId) }
 
     var body: some View {
         Group {
-            if let plant = plantStore.plant(plantId) { content(plant) } else {
+            if let plant = stores.plant(plantId) { content(plant) } else {
                 // Deleted, here or on another phone.
                 ContentUnavailableView("Not Here Anymore", systemImage: "leaf")
             }
@@ -24,7 +26,7 @@ struct HousePlantDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func content(_ plant: HousePlantDoc) -> some View {
+    private func content(_ plant: any PlantDoc) -> some View {
         let care = plantStore.care(for: plant.id)
         return List {
             Section {
@@ -47,8 +49,13 @@ struct HousePlantDetailView: View {
             details(plant)
             history(care)
 
+            if let plant = plant as? GardenPlantDoc { seasonSection(plant) }
+
             Section {
-                Button("Delete Plant", role: .destructive) { delete(plant, care) }
+                Button("Delete Plant", role: .destructive) {
+                    stores.delete(plant, undoCenter: undoCenter)
+                    dismiss()
+                }
             }
         }
         .listStyle(.insetGrouped)
@@ -60,7 +67,7 @@ struct HousePlantDetailView: View {
 
     /// What's coming, then the last few picked. Nothing for a plant without harvests.
     @ViewBuilder
-    private func harvests(_ plant: HousePlantDoc) -> some View {
+    private func harvests(_ plant: any PlantDoc) -> some View {
         let picked = plant.allHarvests.filter(\.isHarvested)
             .sorted { ($0.harvestedAt ?? .distantPast) > ($1.harvestedAt ?? .distantPast) }
         if plant.alwaysReady {
@@ -73,7 +80,7 @@ struct HousePlantDetailView: View {
         }
     }
 
-    private func harvestRow(_ harvest: PlantHarvest, of plant: HousePlantDoc) -> some View {
+    private func harvestRow(_ harvest: PlantHarvest, of plant: any PlantDoc) -> some View {
         HStack(spacing: 12) {
             Image(systemName: harvest.isHarvested ? "checkmark.circle.fill" : "circle")
                 .font(.title2)
@@ -86,11 +93,7 @@ struct HousePlantDetailView: View {
         .accessibilityLabel(label(harvest))
         .rowTap {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            var all = plant.allHarvests
-            guard let index = all.firstIndex(where: { $0.id == harvest.id }) else { return }
-            all[index].isHarvested.toggle()
-            all[index].harvestedAt = all[index].isHarvested ? Date() : nil
-            plantStore.setHarvests(all, plantId: plant.id, householdId: householdId)
+            stores.toggleHarvest(harvest.id, of: plant.id)
         }
         .accessibilityHint(harvest.isHarvested ? "Marks it not harvested" : "Marks it harvested")
     }
@@ -101,14 +104,35 @@ struct HousePlantDetailView: View {
         return "\(harvest.amount.map { "\($0), harvested" } ?? "Harvested") \(day)"
     }
 
+    /// Outdoor plants end; indoor ones don't.
+    private func seasonSection(_ plant: GardenPlantDoc) -> some View {
+        Section {
+            Button {
+                gardenStore.setDoneForSeason(plant, !plant.isDoneForSeason, householdId: householdId)
+            } label: {
+                if plant.isDoneForSeason {
+                    Label("Still Growing", systemImage: "arrow.uturn.backward")
+                } else {
+                    Label("Done for the Season", systemImage: "moon.zzz.fill")
+                }
+            }
+        } footer: {
+            Text(plant.isDoneForSeason
+                 ? "This plant is removed automatically a week after the season ended."
+                 : "Marks it done (even with harvests left) and removes it automatically after a week.")
+        }
+    }
+
     @ViewBuilder
-    private func details(_ plant: HousePlantDoc) -> some View {
-        if plant.room != nil || plant.lightEnum != nil || plant.pot != nil || plant.acquiredAt != nil || plant.notes != nil {
+    private func details(_ plant: any PlantDoc) -> some View {
+        if plant.quantity != nil || plant.room != nil || plant.lightEnum != nil || plant.pot != nil
+            || plant.startedAt != nil || plant.notes != nil {
             Section("Details") {
-                if let room = plant.room { LabeledContent("Room", value: room) }
+                if let quantity = plant.quantity { LabeledContent("How many", value: quantity) }
+                if let room = plant.room { LabeledContent(plant.side == .indoor ? "Room" : "Spot", value: room) }
                 if let light = plant.lightEnum { LabeledContent("Light", value: light.label) }
                 if let pot = plant.pot { LabeledContent("Pot", value: pot) }
-                if let date = plant.acquiredAt { LabeledContent("Got it", value: date.formatted(date: .abbreviated, time: .omitted)) }
+                if let date = plant.startedAt { LabeledContent("Planted or got it", value: date.formatted(date: .abbreviated, time: .omitted)) }
                 if let notes = plant.notes { Text(notes) }
             }
         }
@@ -130,23 +154,5 @@ struct HousePlantDetailView: View {
                 }
             }
         }
-    }
-
-    private func delete(_ plant: HousePlantDoc, _ care: [PlantCareDoc]) {
-        plantStore.deleteWithUndo(plant, undoCenter: undoCenter, householdId: householdId)
-        dismiss()
-    }
-}
-
-extension HousePlantStore {
-    func deleteWithUndo(_ plant: HousePlantDoc, undoCenter: UndoCenter, householdId: String) {
-        let jobs = care(for: plant.id)
-        delete(plant, householdId: householdId, keepPhotos: true)
-        undoCenter.show("Deleted \"\(plant.name)\"", undo: { [self] in
-            save(plant, householdId: householdId)
-            for job in jobs { save(job, householdId: householdId) }
-        }, expire: {
-            PhotoStore.delete(ids: (plant.photos ?? []).map(\.id), householdId: householdId)
-        })
     }
 }
