@@ -1,13 +1,10 @@
 // GardenView.swift
-// The Garden tab, in two sides. Garden: what's growing and when it'll be ready
-// (to inform grocery shopping), plus gardening chores, which also appear in
-// the Chores tab. Indoor: IndoorPlantsView. Either kind can have care jobs.
+// The Plants tab, in two sides. Indoor: IndoorPlantsView. Outdoor: what's
+// growing and when it'll be ready (to inform grocery shopping), plus gardening
+// chores, which also appear in the Chores tab. Either kind can have care jobs
+// and harvests. ("Garden" in names here is from before the tab was Plants.)
 
 import SwiftUI
-
-private enum GardenSide: String, CaseIterable {
-    case garden = "Garden", indoor = "Indoor"
-}
 
 struct GardenView: View {
 
@@ -19,10 +16,9 @@ struct GardenView: View {
     @EnvironmentObject private var householdCtrl: HouseholdController
     @EnvironmentObject private var undoCenter:    UndoCenter
 
-    @AppStorage("gardenSide") private var side = GardenSide.garden
+    @AppStorage(PlantSide.storageKey) private var side = PlantSide.outdoor
     /// The indoor plant that's open.
     @State private var path: [String] = []
-    @State private var showingAddIndoor = false
     @State private var showingAddPlant = false
     @State private var showingVoice = false
     @State private var showingVoicePaywall = false
@@ -60,30 +56,29 @@ struct GardenView: View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
                 Picker("Show", selection: $side) {
-                    ForEach(GardenSide.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    ForEach(PlantSide.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal)
                 .padding(.vertical, 8)
                 switch side {
-                case .garden: gardenList
+                case .outdoor: gardenList
                 case .indoor: IndoorPlantsView { path = [$0] }
                 }
             }
             .background(Color(.systemGroupedBackground))
             .navigationDestination(for: String.self) { HousePlantDetailView(plantId: $0) }
-            .navigationTitle("Garden")
+            .navigationTitle("Plants")
             .toolbar {
-                // Voice and garden chores make garden things only.
-                if side == .garden {
-                    ToolbarItem(placement: .navigationBarLeading) {
-                        Button {
-                            if subscriptions.isUnlocked(.voice) { showingVoice = true } else { showingVoicePaywall = true }
-                        } label: {
-                            Image(systemName: "mic.fill").font(.title3)
-                        }
-                        .accessibilityLabel("Add by voice")
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button {
+                        if subscriptions.isUnlocked(.voice) { showingVoice = true } else { showingVoicePaywall = true }
+                    } label: {
+                        Image(systemName: "mic.fill").font(.title3)
                     }
+                    .accessibilityLabel("Add by voice")
+                }
+                if side == .outdoor {
                     ToolbarItem(placement: .navigationBarLeading) {
                         Button { showingAddChore = true } label: {
                             Image(systemName: "checklist").font(.title3)
@@ -91,18 +86,18 @@ struct GardenView: View {
                         .accessibilityLabel("Add Garden Chore")
                     }
                 }
+                ToolbarItem(placement: .navigationBarLeading) { GuideButton(tab: .garden) }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button { if side == .garden { showingAddPlant = true } else { showingAddIndoor = true } } label: {
+                    Button { showingAddPlant = true } label: {
                         Image(systemName: "plus.circle.fill").font(.title2)
                     }
-                    .accessibilityLabel(side == .garden ? "Add Plant" : "Add Indoor Plant")
+                    .accessibilityLabel("Add Plant")
                 }
             }
-            .sheet(isPresented: $showingAddIndoor) { HousePlantFormView(plant: nil) }
-            .sheet(isPresented: $showingAddPlant) { PlantFormView(plant: nil) }
+            .sheet(isPresented: $showingAddPlant) { PlantFormView(newOn: side) }
             .sheet(isPresented: $showingVoice) { VoiceCaptureView(defaultKind: .plant) }
             .paywall(isPresented: $showingVoicePaywall, feature: .voice)
-            .sheet(item: $plantToEdit)            { PlantFormView(plant: $0) }
+            .sheet(item: $plantToEdit)            { PlantFormView(editing: $0) }
             .sheet(isPresented: $showingAddChore) { ChoreFormView(chore: nil, defaultGardening: true) }
             .sheet(item: $choreToEdit)            { ChoreFormView(chore: $0) }
             .onAppear(perform: handleDeepLink)
@@ -219,7 +214,7 @@ struct GardenView: View {
     /// Opens a plant from a care job here or in Chores.
     private func openPlant(_ id: String) {
         if plantStore.plant(id) != nil { side = .indoor; path = [id] }
-        else if let plant = gardenStore.plants.first(where: { $0.id == id }) { side = .garden; path = []; plantToEdit = plant }
+        else if let plant = gardenStore.plants.first(where: { $0.id == id }) { side = .outdoor; path = []; plantToEdit = plant }
     }
 
     private func handleDeepLink() {

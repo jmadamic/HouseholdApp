@@ -94,16 +94,19 @@ Built to be accessible, with VoiceOver labels, high-contrast colours, Dynamic Ty
 Built after 2.5; add these when the next version goes in.
 
 - Description, under AND MORE: `• Indoor plants: watering and care reminders, and a photo timeline of each plant`
-- What's New: `• Indoor plants: a new side of the Garden tab with reminders you set for watering, feeding, repotting and more, plus monthly photos to see how each plant has grown`
+- What's New: `• Indoor plants: a new side of the Plants tab (was Garden) with reminders you set for watering, feeding, repotting and more, plus monthly photos to see how each plant has grown`
 - `docs/support.html`: a short "How do I set up plant reminders?" answer, once it's live.
 
-## For 2.7 (banner ads, on TestFlight, not submitted)
+## For 2.7 (banner ads, Plants tab, guides; not submitted)
 
 The text above is what's live (2.5), so it still says "no ads". **Change all of this when 2.7 is submitted, not before** (App Privacy changes show on the live listing as soon as they're published):
 
 - Promotional text, last sentence: `Free, no ads, no tracking.` → `Free to use.`
 - Description, under PRIVATE BY DESIGN: `• Free, with no ads and no tracking` → `• Free, with one small banner ad. Your lists are never shared with advertisers`
 - What's New: `• MapleHome now shows a small banner ad above the bottom bar, which helps keep it free. You choose whether it can use tracking, and your household's lists are never shared with advertisers`
+- Description: `• Garden: what you've planted and when it'll be ready to harvest` → `• Plants: indoor and outdoor, with care reminders and harvest dates`
+- What's New: `• Garden is now Plants, with Indoor and Outdoor sides. Indoor plants can have harvests too` and `• A how-to guide in every tab: tap the ?`
+- App Review notes: `• From this version the app asks for an update when a newer one is on the App Store. It can't appear during review, since the build under review is the newest.`
 - App Privacy, add to the table below, and answer **Yes** to tracking:
 
 | Apple category | Linked | Tracking | Purposes |

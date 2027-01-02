@@ -151,10 +151,12 @@ final class NotificationManager {
             }
         }
         if prefs.isOn(.garden) {
-            for plant in plants where !plant.isFullyHarvested {
-                for harvest in plant.pendingHarvests {
+            let growing = plants.filter { !$0.isFullyHarvested }.map { (id: $0.id, name: $0.nameSafe, harvests: $0.pendingHarvests) }
+                + housePlants.map { (id: $0.id, name: $0.name, harvests: $0.pendingHarvests) }
+            for plant in growing {
+                for harvest in plant.harvests {
                     let amount = harvest.amount.flatMap { $0.isEmpty ? nil : $0 }
-                    entries += dated(.garden, id: "\(plant.id)-\(harvest.id)", title: plant.nameSafe,
+                    entries += dated(.garden, id: "\(plant.id)-\(harvest.id)", title: plant.name,
                                      date: harvest.expectedDate, timed: false, prefs) { days in
                         if let amount { return "\(amount) ready to pick \(Self.when(days))" }
                         return "Ready to harvest \(Self.when(days))"

@@ -149,6 +149,7 @@ struct ShoppingListView: View {
                         .accessibilityLabel("Clear purchased items")
                     }
                 }
+                ToolbarItem(placement: .navigationBarLeading) { GuideButton(tab: .shopping) }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     MemberFilterMenu(selection: $filterIndex)
                 }

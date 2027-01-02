@@ -25,6 +25,8 @@ struct HouseholdAppApp: App {
     @StateObject private var syncMonitor       = SyncMonitor()
     @StateObject private var subscriptions     = SubscriptionStore()
     @StateObject private var ads               = AdsController()
+    @StateObject private var updates           = AppUpdateChecker()
+    @Environment(\.scenePhase) private var scenePhase
 
     /// First-launch setup (WelcomeView) still to show on this install.
     @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
@@ -51,6 +53,17 @@ struct HouseholdAppApp: App {
     var body: some Scene {
         WindowGroup {
             rootContent
+                // Over the app, not instead of it: a form that's open stays
+                // open to finish, and edits keep syncing underneath.
+                .accessibilityHidden(updates.update != nil)
+                .overlay {
+                    if let update = updates.update {
+                        UpdateRequiredView(update: update) { updates.notNow() }
+                    }
+                }
+                .onChange(of: scenePhase, initial: true) { _, phase in
+                    if phase == .active { Task { await updates.check() } }
+                }
                 .preferredColorScheme(appSettings.appearance.colorScheme)
                 .onOpenURL { url in
                     if GIDSignIn.sharedInstance.handle(url) { return }
@@ -100,6 +113,7 @@ struct HouseholdAppApp: App {
                 .environmentObject(syncMonitor)
                 .environmentObject(subscriptions)
                 .environmentObject(ads)
+                .environmentObject(updates)
                 .alert("Join This Household?", isPresented: joinAlertBinding) {
                     Button("Join") {
                         if let code = pendingInviteCode {

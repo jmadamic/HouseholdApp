@@ -189,7 +189,7 @@ LIMITS = {
                              "store": 200, "warrantyNotes": 20000, "notes": 20000, "distanceUnit": 20},
                      "arr": {"photoIds": 10, "odometer": 400}},
     "housePlants":  {"txt": {"name": 500, "room": 200, "light": 50, "pot": 200, "notes": 20000},
-                     "arr": {"photos": 100}},
+                     "arr": {"photos": 100, "harvests": 100}},
     "plantCare":    {"txt": {"plantId": 200, "kind": 50, "title": 500, "unit": 20}, "arr": {"doneDates": 200}},
     "serviceRecords": {"txt": {"itemId": 200, "title": 500, "doneBy": 200, "notes": 20000, "choreId": 200},
                        "arr": {"photoIds": 10}},

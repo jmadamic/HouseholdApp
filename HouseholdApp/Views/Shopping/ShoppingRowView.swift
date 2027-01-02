@@ -8,12 +8,17 @@ struct ShoppingRowView: View {
     @EnvironmentObject private var householdCtrl: HouseholdController
     @EnvironmentObject private var router:        TabRouter
     @EnvironmentObject private var gardenStore:   GardenStore
+    @EnvironmentObject private var plantStore:    HousePlantStore
     @EnvironmentObject private var upkeepStore:   UpkeepStore
 
     let item: ShoppingItemDoc
     @State private var checkAnimating = false
 
     private var householdId: String { householdCtrl.household?.id ?? "" }
+
+    private var growing: ReadyPlant? {
+        ReadyPlant.match(item.name, outdoor: gardenStore.plants, indoor: plantStore.plants)
+    }
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -57,11 +62,11 @@ struct ShoppingRowView: View {
                                      color: nil, iconFont: .caption2)
                             .tagPill(.secondary)
                     }
-                    if !item.isPurchased, let plant = gardenStore.readySoonPlant(matching: item.name) {
-                        // Growing in the garden — maybe hold off buying it.
-                        Label("Growing — \(plant.readyLabel)", systemImage: "leaf.fill")
+                    if !item.isPurchased, let plant = growing {
+                        // Growing at home — maybe hold off buying it.
+                        Label("Growing — \(plant.label)", systemImage: "leaf.fill")
                             .tagPill(.green)
-                            .accessibilityLabel("\(plant.nameSafe) is growing in your garden, \(plant.readyLabel)")
+                            .accessibilityLabel("You're growing \(plant.name), \(plant.label)")
                     }
                     if let upkeep = upkeepStore.item(item.upkeepItemId) { UpkeepItemBadge(item: upkeep) }
                     if let mealId = item.mealId, let mealName = item.mealName {
@@ -126,8 +131,8 @@ struct ShoppingRowView: View {
         if item.photoIds?.isEmpty == false { parts.append("has photos") }
         parts.append(item.isPurchased ? "purchased" : "not purchased")
         if let type = item.itemType, !type.isEmpty { parts.append(type) }
-        if !item.isPurchased, let plant = gardenStore.readySoonPlant(matching: item.name) {
-            parts.append("\(plant.nameSafe) is growing in your garden, \(plant.readyLabel)")
+        if !item.isPurchased, let plant = growing {
+            parts.append("You're growing \(plant.name), \(plant.label)")
         }
         if let store = item.store, !store.isEmpty { parts.append("at \(store)") }
         if let mealName = item.mealName, item.mealId != nil { parts.append("for the meal \(mealName)") }

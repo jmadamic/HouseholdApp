@@ -1,7 +1,7 @@
 // PlantCareViews.swift
-// The pieces shared by every place plant care shows up (Garden, a plant's own
+// The pieces shared by every place plant care shows up (Plants, a plant's own
 // screen, Chores): a job row, checking off and snoozing with Undo, and the
-// editor used by the indoor and garden plant forms.
+// editor used by the plant form.
 
 import SwiftUI
 

@@ -99,7 +99,9 @@ struct VoiceCaptureView: View {
                 MealFormView(meal: draft, isPrefilledDraft: true)
             }
             .sheet(item: $plantDraft, onDismiss: { dismiss() }) { draft in
-                PlantFormView(plant: draft, isPrefilledDraft: true)
+                // Indoor only when asked from that side of Plants; the form can switch.
+                let shown = UserDefaults.standard.string(forKey: PlantSide.storageKey).flatMap(PlantSide.init)
+                PlantFormView(draft: draft, side: defaultKind == .plant ? shown ?? .outdoor : .outdoor)
             }
             .sheet(item: $shoppingDraft, onDismiss: { dismiss() }) { draft in
                 ShoppingFormView(item: draft, isPrefilledDraft: true)

@@ -12,6 +12,7 @@ struct ShoppingFormView: View {
     @EnvironmentObject private var appSettings:   AppSettings
     @EnvironmentObject private var shoppingStore: ShoppingStore
     @EnvironmentObject private var gardenStore:   GardenStore
+    @EnvironmentObject private var plantStore:    HousePlantStore
     @EnvironmentObject private var householdCtrl: HouseholdController
 
     let item: ShoppingItemDoc?
@@ -59,8 +60,9 @@ struct ShoppingFormView: View {
                             Label("See what's ready soon", systemImage: "leaf.fill")
                                 .foregroundStyle(.green)
                             Spacer()
-                            if !gardenStore.readySoon().isEmpty {
-                                Text("\(gardenStore.readySoon().count)")
+                            let ready = ReadyPlant.soon(outdoor: gardenStore.plants, indoor: plantStore.plants).count
+                            if ready > 0 {
+                                Text("\(ready)")
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.secondary)
                             }
@@ -69,13 +71,13 @@ struct ShoppingFormView: View {
                         }
                     }
                     // Inline heads-up when what you're typing is already growing.
-                    if let plant = gardenStore.readySoonPlant(matching: name) {
-                        Label("\(plant.nameSafe) — \(plant.readyLabel)", systemImage: "exclamationmark.circle.fill")
+                    if let plant = ReadyPlant.match(name, outdoor: gardenStore.plants, indoor: plantStore.plants) {
+                        Label("\(plant.name) — \(plant.label)", systemImage: "exclamationmark.circle.fill")
                             .font(.caption)
                             .foregroundStyle(.orange)
                     }
                 } footer: {
-                    Text("Check the garden before you shop — you may not need to buy it.")
+                    Text("Check your plants before you shop. You may not need to buy it.")
                 }
 
                 Section("Who's buying") {

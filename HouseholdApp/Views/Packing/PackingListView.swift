@@ -78,6 +78,7 @@ struct PackingListView: View {
                     }
                     .accessibilityLabel("Add by voice")
                 }
+                ToolbarItem(placement: .navigationBarLeading) { GuideButton(tab: .packing) }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { showingAddTrip = true } label: {
                         Image(systemName: "plus.circle.fill").font(.title2)

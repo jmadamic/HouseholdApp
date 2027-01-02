@@ -1,5 +1,5 @@
 // ReadySoonView.swift
-// "What's ready soon" — a browsable list of garden produce that's ready now
+// "What's ready soon" — a browsable list of what you're growing that's ready now
 // or coming up, opened from the shopping item form so you can adjust what
 // you buy. Tapping a plant can hand its name back to the form.
 
@@ -9,30 +9,23 @@ struct ReadySoonView: View {
 
     @Environment(\.dismiss)         private var dismiss
     @EnvironmentObject private var gardenStore: GardenStore
+    @EnvironmentObject private var plantStore:  HousePlantStore
 
     /// Called with a plant name when the user taps "Use this name".
     /// Optional — when nil the list is read-only.
     var onPick: ((String) -> Void)? = nil
 
-    /// Ready now (or always-ready herbs) versus still coming.
-    private var readyNow: [GardenPlantDoc] {
-        gardenStore.readySoon().filter { plant in
-            plant.alwaysReady || (plant.nextHarvest?.daysUntilReady ?? 1) <= 0
-        }
-    }
-    private var comingUp: [GardenPlantDoc] {
-        gardenStore.readySoon().filter { plant in
-            !plant.alwaysReady && (plant.nextHarvest?.daysUntilReady ?? 1) > 0
-        }
-    }
+    private var ready: [ReadyPlant] { ReadyPlant.soon(outdoor: gardenStore.plants, indoor: plantStore.plants) }
+    private var readyNow: [ReadyPlant] { ready.filter(\.isReadyNow) }
+    private var comingUp: [ReadyPlant] { ready.filter { !$0.isReadyNow } }
 
     var body: some View {
         NavigationStack {
             Group {
-                if gardenStore.readySoon().isEmpty {
+                if ready.isEmpty {
                     ContentUnavailableView(
                         "Nothing Ready Soon", systemImage: "leaf",
-                        description: Text("Nothing in the garden is ready in the next two weeks. Add plants and harvest dates in the Garden tab.")
+                        description: Text("Nothing you're growing is ready in the next two weeks. Add plants and harvest dates in the Plants tab.")
                     )
                 } else {
                     List {
@@ -72,19 +65,19 @@ struct ReadySoonView: View {
         }
     }
 
-    private func plantRow(_ plant: GardenPlantDoc) -> some View {
-        let ready = plant.alwaysReady || (plant.nextHarvest?.daysUntilReady ?? 1) <= 0
+    private func plantRow(_ plant: ReadyPlant) -> some View {
+        let ready = plant.isReadyNow
         return HStack(spacing: 12) {
-            Image(systemName: plant.alwaysReady ? "scissors" : "leaf.fill")
+            Image(systemName: plant.isAlwaysReady ? "scissors" : "leaf.fill")
                 .font(.title3)
                 .foregroundStyle(ready ? .green : .orange)
                 .frame(width: 36, height: 36)
                 .background((ready ? Color.green : Color.orange).opacity(0.1), in: Circle())
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(plant.nameSafe).font(.body)
+                Text(plant.name).font(.body)
                 HStack(spacing: 6) {
-                    Text(plant.readyLabel)
+                    Text(plant.label)
                         .font(.caption2.weight(.medium))
                         .foregroundStyle(ready ? .green : .orange)
                         .padding(.horizontal, 6).padding(.vertical, 2)
@@ -99,15 +92,15 @@ struct ReadySoonView: View {
 
             if let onPick {
                 Button("Use") {
-                    onPick(plant.nameSafe)
+                    onPick(plant.name)
                     dismiss()
                 }
                 .buttonStyle(.borderless)
                 .font(.caption.weight(.semibold))
-                .accessibilityLabel("Use \(plant.nameSafe) as the item name")
+                .accessibilityLabel("Use \(plant.name) as the item name")
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(plant.nameSafe), \(plant.readyLabel)")
+        .accessibilityLabel("\(plant.name), \(plant.label)")
     }
 }

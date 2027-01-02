@@ -17,7 +17,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .chores:   return "Chores"
         case .shopping: return "Shopping"
         case .meals:    return "Meals"
-        case .garden:   return "Garden"
+        case .garden:   return "Plants"  // raw value stays "garden" (persisted)
         case .packing:  return "Trips"   // raw value stays "packing" (persisted)
         case .wishes:   return "Wants"   // raw value stays "wishes" (persisted)
         case .upkeep:   return "Upkeep"
@@ -31,7 +31,7 @@ enum AppTab: String, CaseIterable, Identifiable, Codable {
         case .chores:   return "Repeating jobs and who's on them"
         case .shopping: return "A shared list, by store or type"
         case .meals:    return "Plan meals and add what's missing to Shopping"
-        case .garden:   return "What's growing, and care for indoor plants"
+        case .garden:   return "Care, harvests and photos, indoors and out"
         case .packing:  return "Upcoming trips and what to pack"
         case .wishes:   return "Things you're shopping around for, with notes"
         case .upkeep:   return "Service history and warranties for cars, the house and appliances"
@@ -65,10 +65,10 @@ final class TabRouter: ObservableObject {
     @Published var mealToOpen: String? = nil
     /// Upkeep item the Upkeep tab should open.
     @Published var upkeepItemToOpen: String? = nil
-    /// Indoor or garden plant the Garden tab should open.
+    /// Indoor or garden plant the Plants tab should open.
     @Published var plantToOpen: String? = nil
     /// An upkeep task being finished. RootView shows the log sheet for it, so
-    /// every list that can check it off (Chores, Garden, Trips) shares one.
+    /// every list that can check it off (Chores, Plants, Trips) shares one.
     @Published var taskToLog: ChoreDoc? = nil
 
     init() {
@@ -190,6 +190,7 @@ struct RootView: View {
     @EnvironmentObject private var router:      TabRouter
     @EnvironmentObject private var appSettings: AppSettings
     @EnvironmentObject private var subscriptions: SubscriptionStore
+    @EnvironmentObject private var updates: AppUpdateChecker
 
     /// Tabs opened so far. They stay mounted, so switching away keeps their
     /// navigation and scroll position, as a system tab bar would.
@@ -223,7 +224,7 @@ struct RootView: View {
             // .tint would also recolor destructive swipe actions from red.
             .undoBanner()
 
-            AdBanner(isCollapsed: keyboardVisible)
+            AdBanner(isCollapsed: keyboardVisible || updates.update != nil)
 
             // A system tab bar stays behind the keyboard; this one would ride on top of it.
             if !keyboardVisible {

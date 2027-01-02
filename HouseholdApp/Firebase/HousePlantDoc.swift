@@ -43,6 +43,17 @@ struct HousePlantDoc: Codable, Identifiable, Equatable {
     /// Remind once a month to add a photo.
     var photoReminder: Bool? = nil
     var createdAt: Date = Date()
+    /// Expected harvests, for what's grown to eat. Unlike a garden plant, an
+    /// indoor one never finishes: with none left it just has no harvest.
+    var harvests: [PlantHarvest]? = nil
+    /// Herbs and greens: pick any time, no dates.
+    var isAlwaysReady: Bool? = nil
+
+    var alwaysReady: Bool { isAlwaysReady == true }
+    /// Soonest first.
+    var allHarvests: [PlantHarvest] { alwaysReady ? [] : (harvests ?? []).sorted { $0.expectedDate < $1.expectedDate } }
+    var pendingHarvests: [PlantHarvest] { allHarvests.filter { !$0.isHarvested } }
+    var nextHarvest: PlantHarvest? { pendingHarvests.first }
 
     var lightEnum: PlantLight? { light.flatMap(PlantLight.init) }
 

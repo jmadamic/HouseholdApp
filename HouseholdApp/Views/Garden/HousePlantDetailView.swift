@@ -1,5 +1,5 @@
 // HousePlantDetailView.swift
-// One indoor plant: its care, photo timeline, details, and what's been done.
+// One indoor plant: its care, harvests, photo timeline, details, and what's been done.
 
 import SwiftUI
 
@@ -40,6 +40,8 @@ struct HousePlantDetailView: View {
                 if !care.isEmpty { Text("Soil still wet? Swipe left for Not Yet to be asked again in \(HousePlantStore.snoozeDays) days.") }
             }
 
+            harvests(plant)
+
             PlantPhotoSection(plant: plant)
 
             details(plant)
@@ -53,7 +55,50 @@ struct HousePlantDetailView: View {
         .listSectionSpacing(.compact)
         .navigationTitle(plant.name)
         .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Edit") { showingEdit = true } } }
-        .sheet(isPresented: $showingEdit) { HousePlantFormView(plant: plant) }
+        .sheet(isPresented: $showingEdit) { PlantFormView(editing: plant) }
+    }
+
+    /// What's coming, then the last few picked. Nothing for a plant without harvests.
+    @ViewBuilder
+    private func harvests(_ plant: HousePlantDoc) -> some View {
+        let picked = plant.allHarvests.filter(\.isHarvested)
+            .sorted { ($0.harvestedAt ?? .distantPast) > ($1.harvestedAt ?? .distantPast) }
+        if plant.alwaysReady {
+            Section("Harvest") { Label("Ready whenever", systemImage: "scissors") }
+        } else if !plant.allHarvests.isEmpty {
+            Section("Harvest") {
+                ForEach(plant.pendingHarvests + picked.prefix(3)) { harvest in harvestRow(harvest, of: plant) }
+                Button { showingEdit = true } label: { Label("Add a Harvest", systemImage: "plus.circle") }
+            }
+        }
+    }
+
+    private func harvestRow(_ harvest: PlantHarvest, of plant: HousePlantDoc) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: harvest.isHarvested ? "checkmark.circle.fill" : "circle")
+                .font(.title2)
+                .foregroundStyle(harvest.isHarvested ? Color.green : Color.secondary)
+                .frame(width: 44, height: 44)
+            Text(label(harvest)).foregroundStyle(harvest.isHarvested ? .secondary : .primary)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label(harvest))
+        .rowTap {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            var all = plant.allHarvests
+            guard let index = all.firstIndex(where: { $0.id == harvest.id }) else { return }
+            all[index].isHarvested.toggle()
+            all[index].harvestedAt = all[index].isHarvested ? Date() : nil
+            plantStore.setHarvests(all, plantId: plant.id, householdId: householdId)
+        }
+        .accessibilityHint(harvest.isHarvested ? "Marks it not harvested" : "Marks it harvested")
+    }
+
+    private func label(_ harvest: PlantHarvest) -> String {
+        guard harvest.isHarvested else { return harvest.readyLabel }
+        let day = (harvest.harvestedAt ?? harvest.expectedDate).formatted(date: .abbreviated, time: .omitted)
+        return "\(harvest.amount.map { "\($0), harvested" } ?? "Harvested") \(day)"
     }
 
     @ViewBuilder

@@ -168,6 +168,7 @@ struct MealListView: View {
                     }
                     .accessibilityLabel("More meal options")
                 }
+                ToolbarItem(placement: .navigationBarLeading) { GuideButton(tab: .meals) }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     MemberFilterMenu(selection: $filterIndex)
                 }

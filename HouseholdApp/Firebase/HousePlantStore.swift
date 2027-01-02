@@ -70,6 +70,15 @@ final class HousePlantStore: ObservableObject {
         } catch { errorMessage = "Couldn't save: \(error.localizedDescription)" }
     }
 
+    /// Only the harvest list, for the same reason.
+    func setHarvests(_ harvests: [PlantHarvest], plantId: String, householdId: String) {
+        guard !householdId.isEmpty else { return }
+        do {
+            let encoded = try harvests.map { try Firestore.Encoder().encode($0) }
+            ref("housePlants", plantId, householdId).updateData(["harvests": encoded])
+        } catch { errorMessage = "Couldn't save: \(error.localizedDescription)" }
+    }
+
     /// Deletes the plant and its care. Its photos go too, unless `keepPhotos`
     /// (an Undo is on offer; the caller deletes them when it expires).
     func delete(_ plant: HousePlantDoc, householdId: String, keepPhotos: Bool = false) {

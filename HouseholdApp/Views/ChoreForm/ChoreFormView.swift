@@ -13,7 +13,7 @@ struct ChoreFormView: View {
 
     let chore: ChoreDoc?
     /// When true and creating a new chore, the Gardening toggle starts on
-    /// (used by the Garden tab's "add chore" button).
+    /// (used by the Plants tab's "add chore" button).
     var defaultGardening: Bool = false
     /// True when `chore` is a prefilled draft (e.g. from voice entry)
     /// rather than an existing saved chore — affects the title only.
@@ -178,7 +178,7 @@ struct ChoreFormView: View {
                     }
                     .tint(.green)
                 } footer: {
-                    Text("Gardening chores also appear in the Garden tab.")
+                    Text("Gardening chores also appear in the Plants tab, under Outdoor.")
                 }
 
                 Section("Notes (optional)") {

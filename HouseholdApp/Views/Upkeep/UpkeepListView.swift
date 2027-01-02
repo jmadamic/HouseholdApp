@@ -77,6 +77,7 @@ struct UpkeepListView: View {
             .navigationTitle("Upkeep")
             .navigationDestination(for: String.self) { UpkeepDetailView(itemId: $0) }
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) { GuideButton(tab: .upkeep) }
                 if !upkeepStore.records.isEmpty {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Menu {

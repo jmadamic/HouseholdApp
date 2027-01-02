@@ -1,6 +1,6 @@
 ---
 name: HouseholdApp
-description: A shared household board for chores, shopping, meals, garden, packing, and wishes.
+description: A shared household board for chores, shopping, meals, plants, packing, and wishes.
 colors:
   household-green: "#2E7A4C"
   household-green-dark: "#45A86D"
