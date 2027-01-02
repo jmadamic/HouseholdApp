@@ -1,5 +1,5 @@
 // IndoorPlantsView.swift
-// The Indoor side of the Garden tab: what needs doing now, then every plant
+// The Indoor side of the Plants tab: what needs doing now, then every plant
 // by room.
 
 import SwiftUI
@@ -116,6 +116,9 @@ private struct HousePlantRow: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(plant.name)
+                if let ready = ReadyPlant(plant) {
+                    Text(ready.label).tagPill(ready.isReadyNow ? .green : .orange)
+                }
                 if let next = plantStore.care(for: plant.id).first {
                     Text("\(next.label) · \(PlantCareSchedule.dueLabel(next.nextDue))")
                         .font(.caption)

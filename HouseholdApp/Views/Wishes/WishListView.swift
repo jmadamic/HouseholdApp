@@ -92,6 +92,7 @@ struct WishListView: View {
                     }
                     .accessibilityLabel("Add by voice")
                 }
+                ToolbarItem(placement: .navigationBarLeading) { GuideButton(tab: .wishes) }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { showingAddWish = true } label: {
                         Image(systemName: "plus.circle.fill").font(.title2)

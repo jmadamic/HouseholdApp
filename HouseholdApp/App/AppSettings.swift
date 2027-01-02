@@ -37,7 +37,7 @@ enum NotifCategory: String, CaseIterable, Identifiable {
         switch self {
         case .chores:   return "Chores"
         case .shopping: return "Shopping"
-        case .garden:   return "Garden Harvests"
+        case .garden:   return "Harvests"
         case .plantCare: return "Plant Care"
         case .trips:    return "Trips"
         case .meals:    return "Meals"
@@ -73,7 +73,7 @@ enum NotifCategory: String, CaseIterable, Identifiable {
         switch self {
         case .chores:   return "Chores with a set time remind at that time. Week and month chores remind once, at the start of their week or month."
         case .shopping: return "For items with a need-by date. Items with a set time remind at that time."
-        case .garden:   return "For each expected harvest."
+        case .garden:   return "For each expected harvest, indoors or out."
         case .plantCare: return "Watering, other care and monthly photos, in one reminder for the day."
         case .trips:    return "Includes how many items are still left to pack. A trip can have its own reminders: edit the trip and choose Custom."
         case .meals:    return "Includes how many ingredients you still need."

@@ -95,6 +95,7 @@ struct ChoreListView: View {
                     }
                     .accessibilityLabel("Add by voice")
                 }
+                ToolbarItem(placement: .navigationBarLeading) { GuideButton(tab: .chores) }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     MemberFilterMenu(selection: $filterIndex)
                 }

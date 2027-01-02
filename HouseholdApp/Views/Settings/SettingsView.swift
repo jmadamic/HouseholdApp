@@ -93,6 +93,10 @@ struct SettingsView: View {
                 }
 
                 Section("Support") {
+                    NavigationLink { GuideListView() } label: {
+                        SettingsRow(icon: "book.fill", color: .teal, title: "How-To Guides",
+                                    subtitle: "What each tab does and how to use it")
+                    }
                     Link(destination: Self.supportURL) {
                         HStack {
                             SettingsRow(icon: "questionmark.circle.fill", color: .accentColor, title: "Help & Support")
@@ -742,7 +746,7 @@ private struct PremiumSettingsPage: View {
         if subscriptions.ownEntitlement != nil {
             return "Your Premium is shared with everyone in this household."
         }
-        return "Free includes Chores, Shopping, reminders and up to \(PremiumFeature.freeMemberLimit) people. Premium adds Meals, Garden, Trips, Wants, Upkeep, photos, voice and more people, for the whole household."
+        return "Free includes Chores, Shopping, reminders and up to \(PremiumFeature.freeMemberLimit) people. Premium adds Meals, Plants, Trips, Wants, Upkeep, photos, voice and more people, for the whole household."
     }
 
     private var purchaseErrorBinding: Binding<Bool> {
@@ -799,7 +803,7 @@ private struct DataSettingsPage: View {
                 LabeledContent("Shopping",    value: "\(shoppingStore.items.count)")
                 LabeledContent("Meals",       value: "\(mealStore.meals.count)")
                 LabeledContent("Trips",       value: "\(tripStore.trips.count)")
-                LabeledContent("Garden",      value: "\(gardenStore.plants.count)")
+                LabeledContent("Outdoor plants", value: "\(gardenStore.plants.count)")
                 LabeledContent("Indoor plants", value: "\(housePlantStore.plants.count)")
                 LabeledContent("Wants",       value: "\(wishStore.wishes.count)")
                 LabeledContent("Upkeep",      value: "\(upkeepStore.items.count)")
@@ -826,7 +830,7 @@ private struct DataSettingsPage: View {
             Button("Delete Everything", role: .destructive, action: deleteAll)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This permanently deletes every chore, shopping item, meal, saved meal, trip, packing list, garden plant, indoor plant, Want, and Upkeep item with its service history, for everyone in the household. It can't be undone.")
+            Text("This permanently deletes every chore, shopping item, meal, saved meal, trip, packing list, plant, Want, and Upkeep item with its service history, for everyone in the household. It can't be undone.")
         }
     }
 

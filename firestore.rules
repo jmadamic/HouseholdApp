@@ -100,7 +100,8 @@ service cloud.firestore {
     }
     function validHousePlant(d) {
       return base(d) && txt(d, 'name', 500) && txt(d, 'room', 200) && txt(d, 'light', 50) &&
-             txt(d, 'pot', 200) && txt(d, 'notes', 20000) && arr(d, 'photos', 100);
+             txt(d, 'pot', 200) && txt(d, 'notes', 20000) && arr(d, 'photos', 100) &&
+             arr(d, 'harvests', 100);
     }
     function validPlantCare(d) {
       return base(d) && txt(d, 'plantId', 200) && txt(d, 'kind', 50) && txt(d, 'title', 500) &&

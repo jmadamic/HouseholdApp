@@ -118,29 +118,11 @@ struct GardenPlantDoc: Codable, Identifiable {
         return nextHarvest?.expectedDate ?? .distantFuture
     }
 
-    /// True when this plant should influence grocery decisions: something
-    /// is ready now or within the next week.
-    var isReadySoon: Bool {
-        if isDoneForSeason { return false }
-        if alwaysReady { return true }
-        guard let next = nextHarvest else { return false }
-        return next.daysUntilReady <= 7
-    }
-
     /// Label for the next harvest, e.g. "2 zucchinis ready in 3 days".
     var readyLabel: String {
         if isDoneForSeason { return "Done for the season" }
         if alwaysReady { return "Ready whenever" }
         return nextHarvest?.readyLabel ?? "harvested"
-    }
-
-    /// Case-insensitive match against a shopping item name, either direction
-    /// ("Zucchini" plant ↔ "zucchini" or "2 zucchinis" grocery item).
-    func matches(itemName: String) -> Bool {
-        let plant = name.trimmingCharacters(in: .whitespaces).lowercased()
-        let item  = itemName.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !plant.isEmpty, !item.isEmpty else { return false }
-        return item.contains(plant) || plant.contains(item)
     }
 
     /// Keeps the legacy single-harvest fields consistent with the harvests
